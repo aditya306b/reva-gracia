@@ -1,120 +1,79 @@
 import type { Metadata } from "next";
-import { Container, Heading, PageHero, CtaBand, Button } from "@/components/ui";
-import { Reveal, Counter } from "@/components/reveal";
-import { values, timeline, site, stats } from "@/data/site";
-import { team } from "@/data/team";
-import { Pin } from "@/components/icons";
+import { ClosingBanner, Container, Eyebrow, PageHeader } from "@/components/ui";
+import { FounderPhoto } from "@/components/founder-photo";
+import { aboutPage as c, home } from "@/content/en";
+import { site } from "@/config/site";
 
 export const metadata: Metadata = {
-  title: "About",
-  description: "Reva Gratias is a boutique corporate and commercial estate advisory founded in 2014. Meet the partners and the principles behind the firm.",
+  title: "About Reva Gracia and founder Dr. Himanshu Agrawal",
+  description: "Why Reva Gracia exists, what the name means, and the experience of founder Dr. Himanshu Agrawal in subscription services, digital payments research and growth.",
   alternates: { canonical: "/about" },
 };
 
-export default function About() {
+export default function AboutPage() {
   return (
     <>
-      <PageHero
-        eyebrow="About us"
-        title={<>A boutique, built around <span className="text-brass">candour and craft</span>.</>}
-        lead="We started Reva Gratias in 2014 to give companies and investors the kind of senior, joined-up advice that large firms promise and rarely deliver."
-      />
+      <PageHeader eyebrow={c.belief.eyebrow} title={c.belief.text} />
 
-      <section className="py-16 sm:py-24">
-        <Container className="grid gap-12 lg:grid-cols-2">
+      <section aria-labelledby="founder-title">
+        <Container className="grid gap-10 py-14 sm:py-20 md:grid-cols-[minmax(0,320px)_1fr] md:gap-14">
+          <FounderPhoto className="aspect-[4/5] w-full max-w-[320px]" />
           <div>
-            <Heading eyebrow="Our story" title="Why a boutique, and why now." />
-            <div className="mt-6 space-y-5 text-lg leading-relaxed text-muted">
-              <p>Our founders met on opposite sides of a property negotiation. One represented the occupier, the other the landlord. Both agreed on one thing afterwards: the best outcomes came when someone in the room understood the business, the building and the balance sheet at the same time.</p>
-              <p>Reva Gratias was built on that idea. We combine management consulting, real estate advisory, growth strategy, training and investment counsel because clients rarely face these problems one at a time.</p>
-              <p>The name joins <em>Reva</em>, a Sanskrit word for the swift, flowing river, with <em>Gratias</em>, Latin for thanks. Movement and gratitude: advice that keeps things flowing, and relationships that last.</p>
+            <Eyebrow>{site.founder.role}</Eyebrow>
+            <h2 id="founder-title" className="mt-4 text-3xl font-medium sm:text-4xl">{site.founder.name}</h2>
+            <div className="mt-6 grid max-w-2xl gap-4 text-lg">
+              {c.founderBio.map((p) => (<p key={p}>{p}</p>))}
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-5 self-start">
-            {stats.map((s) => (
-              <div key={s.label} className="rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow)]">
-                <p className="font-display text-4xl text-brass"><Counter to={s.value} prefix={s.prefix} suffix={s.suffix} /></p>
-                <p className="mt-2 text-sm text-muted">{s.label}</p>
+        </Container>
+      </section>
+
+      <section className="on-navy bg-navy text-on-navy" aria-labelledby="name-title">
+        <Container className="grid gap-10 py-16 sm:py-20 lg:grid-cols-[0.8fr_1.2fr]">
+          <div>
+            <Eyebrow light>{site.tagline}</Eyebrow>
+            <h2 id="name-title" className="mt-4 text-3xl font-medium sm:text-4xl">{c.name.title}</h2>
+          </div>
+          <dl className="grid gap-7">
+            {c.name.items.map((n) => (
+              <div key={n.term} className="border-t border-white/15 pt-5">
+                <dt className="font-serif text-2xl text-on-navy">{n.term}</dt>
+                <dd className="mt-2 text-on-navy-muted">{n.text}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </Container>
       </section>
 
-      <section className="border-y border-line bg-surface-2/50 py-16 sm:py-24">
-        <Container>
-          <Heading eyebrow="What we stand for" title="Four values we hold ourselves to." center />
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {values.map((v, i) => (
-              <Reveal key={v.title} delay={i * 80}>
-                <div className="h-full rounded-2xl border border-line bg-surface p-7">
-                  <h3 className="font-display text-2xl text-brass">{v.title}</h3>
-                  <p className="mt-3 leading-relaxed text-muted">{v.body}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      <section className="py-16 sm:py-24">
-        <Container>
-          <Heading eyebrow="Leadership" title="The partners you will actually work with." />
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {team.map((m, i) => (
-              <Reveal key={m.name} delay={i * 80}>
-                <article className="h-full overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow)]">
-                  <div className="relative flex h-44 items-center justify-center" style={{ background: `linear-gradient(135deg, hsl(${m.hue} 45% 32%), hsl(${m.hue + 25} 40% 18%))` }} aria-hidden>
-                    <span className="font-display text-5xl text-white/90">{m.name.split(" ").map((n) => n[0]).join("")}</span>
-                  </div>
-                  <div className="p-6">
-                    <h3 className="font-display text-xl">{m.name}</h3>
-                    <p className="mt-1 text-sm font-medium text-brass">{m.role}</p>
-                    <p className="mt-3 text-sm leading-relaxed text-muted">{m.bio}</p>
-                  </div>
-                </article>
-              </Reveal>
-            ))}
-          </div>
-          <p className="mt-6 text-xs text-muted">Sample profiles for demonstration. Replace with real team details and photographs.</p>
-        </Container>
-      </section>
-
-      <section className="border-y border-line bg-surface-2/50 py-16 sm:py-24">
-        <Container className="grid gap-12 lg:grid-cols-[1fr_1.3fr]">
-          <Heading eyebrow="Our journey" title="Eleven years, one idea." lead="From two partners in a rented office to a three-city practice, we have grown by saying no to most of the work we were offered." />
-          <ol className="relative space-y-8 border-l border-line pl-8">
-            {timeline.map((t, i) => (
-              <li key={t.year} className="relative">
-                <Reveal delay={i * 60}>
-                  <span className="absolute -left-[2.45rem] top-1.5 h-3 w-3 rounded-full border-2 border-brass-fill bg-bg" aria-hidden />
-                  <p className="font-display text-2xl text-brass">{t.year}</p>
-                  <p className="mt-1 leading-relaxed text-muted">{t.text}</p>
-                </Reveal>
-              </li>
-            ))}
-          </ol>
-        </Container>
-      </section>
-
-      <section className="py-16 sm:py-24">
-        <Container>
-          <Heading eyebrow="Where to find us" title="Three cities, one standard." />
-          <div className="mt-12 grid gap-5 md:grid-cols-3">
-            {site.offices.map((o) => (
-              <div key={o.city} className="rounded-2xl border border-line bg-surface p-7 shadow-[var(--shadow)]">
-                <Pin className="h-6 w-6 text-brass" />
-                <h3 className="mt-4 font-display text-2xl">{o.city}</h3>
-                <p className="text-sm font-medium text-brass">{o.role}</p>
-                <p className="mt-3 text-sm leading-relaxed text-muted">{o.address}</p>
+      <section aria-label="Purpose, vision and mission">
+        <Container className="py-14 sm:py-20">
+          <dl className="grid gap-6 md:grid-cols-3">
+            {c.purpose.map((p) => (
+              <div key={p.term} className="rounded-2xl border border-line bg-paper p-6 sm:p-7">
+                <dt className="text-sm font-medium uppercase tracking-[0.16em] text-teal">{p.term}</dt>
+                <dd className="mt-3 font-serif text-xl leading-snug text-navy">{p.text}</dd>
               </div>
             ))}
-          </div>
-          <div className="mt-10"><Button href="/contact" arrow>Get in touch</Button></div>
+          </dl>
         </Container>
       </section>
 
-      <CtaBand />
+      <section className="border-t border-line bg-sand/60" aria-labelledby="values-title">
+        <Container className="py-14 sm:py-20">
+          <h2 id="values-title" className="text-3xl font-medium sm:text-4xl">{c.values.title}</h2>
+          <dl className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            {c.values.items.map((v) => (
+              <div key={v.term}>
+                <span aria-hidden className="block h-0.5 w-10 bg-gold" />
+                <dt className="mt-4 font-serif text-xl text-navy">{v.term}</dt>
+                <dd className="mt-1 text-muted">{v.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </Container>
+      </section>
+
+      <ClosingBanner title={home.closing.title} cta={home.closing.cta} />
     </>
   );
 }

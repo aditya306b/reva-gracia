@@ -1,5 +1,10 @@
-// End-to-end check for the Reva Gratias site with Playwright (playwright-core driving the system Chromium) and axe-core.
-// Usage: node e2e/run.mjs [baseUrl]
+// End-to-end check for the Reva Gracia site: Playwright (playwright-core driving the system Chromium at
+// /snap/bin/chromium) plus axe-core. Not a real phone: phones are emulated (390 px, touch, mobile UA).
+//
+// Usage:
+//   node e2e/run.mjs                                     # server build at http://127.0.0.1:3200
+//   node e2e/run.mjs http://127.0.0.1:3300/reva-gratias static   # the PAGES=1 static export
+// Writes e2e/results-<mode>.json and screenshots to ~/snap/chromium/common/reva-gracia-shots/<mode>/.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -8,336 +13,287 @@ import { chromium } from "playwright-core";
 
 const require = createRequire(import.meta.url);
 const axeSource = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
-const BASE = process.argv[2] ?? "http://127.0.0.1:3200";
-const OUT = path.join(os.homedir(), "snap/chromium/common/reva-shots");
+const BASE = (process.argv[2] ?? "http://127.0.0.1:3200").replace(/\/$/, "");
+const MODE = process.argv[3] ?? "server";
+const STATIC = MODE === "static";
+const OUT = path.join(os.homedir(), "snap/chromium/common/reva-gracia-shots", MODE);
+fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
-const pages = ["/", "/about", "/services", "/services/management-consulting", "/services/real-estate-advisory", "/services/growth-consulting", "/services/training-and-coaching", "/services/investment-consulting", "/work", "/insights", "/insights/hybrid-work-office-portfolio", "/contact", "/tools/roi-calculator", "/privacy", "/terms", "/nope-404"];
-const themes = ["light", "dark"];
+const articles = ["why-customers-try-but-do-not-return", "what-builds-trust-in-a-digital-service", "what-subscription-businesses-teach-about-retention"];
+const pages = ["/", "/services", "/clients", "/about", "/insights", ...articles.map((a) => `/insights/${a}`), "/contact", "/privacy", "/terms"];
+const url = (p) => BASE + (STATIC && p !== "/" ? `${p}/` : p);
 const viewports = {
+  phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  tablet: { viewport: { width: 768, height: 1024 }, hasTouch: true },
+  laptop: { viewport: { width: 1024, height: 768 } },
   desktop: { viewport: { width: 1440, height: 900 } },
-  mobile: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
 };
+const BANNED = /lorem|ipsum|Gratias|\[object/i;
+const BANNED_CS = /\bTODO\b|\bundefined\b|\bNaN\b/;
 
-const results = { problems: [], passes: 0, shots: [] };
+const results = { base: BASE, mode: MODE, at: new Date().toISOString(), tool: "playwright-core + /snap/bin/chromium (headless) + axe-core", passes: 0, problems: [], placeholders: {}, shots: [] };
 const fail = (where, what) => results.problems.push(`${where}: ${what}`);
-const ok = () => results.passes++;
-const check = (cond, where, what) => (cond ? ok() : fail(where, what));
+const check = (cond, where, what) => (cond ? results.passes++ : fail(where, what));
 
 const browser = await chromium.launch({ executablePath: "/snap/bin/chromium", args: ["--no-sandbox", "--disable-gpu"] });
 
-async function ctxFor(theme, opts) {
-  const ctx = await browser.newContext({ ...opts, colorScheme: theme });
-  await ctx.addInitScript((t) => { try { if (!localStorage.getItem("rg-theme")) localStorage.setItem("rg-theme", t); } catch {} }, theme);
-  return ctx;
-}
 function watch(page) {
   const errs = [];
-  page.on("console", (m) => { if (["error", "warning"].includes(m.type())) errs.push(`${m.type()}: ${m.text()}`); });
+  page.on("console", (m) => { if (m.type() === "error") errs.push(`console: ${m.text()}`); });
   page.on("pageerror", (e) => errs.push(`pageerror: ${e.message}`));
-  page.on("requestfailed", (r) => errs.push(`requestfailed: ${r.url()}`));
-  page.on("response", (r) => { if (r.status() >= 400 && !r.url().includes("nope-404")) errs.push(`http ${r.status()}: ${r.url()}`); });
+  page.on("requestfailed", (r) => { if (!r.url().startsWith("mailto:")) errs.push(`requestfailed: ${r.url()}`); });
+  page.on("response", (r) => { if (r.status() >= 400) errs.push(`http ${r.status()}: ${r.url()}`); });
   return errs;
 }
 async function scrollThrough(page) {
   await page.evaluate(async () => {
-    const h = document.documentElement.scrollHeight;
-    for (let y = 0; y < h; y += 500) { window.scrollTo({ top: y, behavior: "instant" }); await new Promise((r) => setTimeout(r, 60)); }
+    for (let y = 0; y < document.documentElement.scrollHeight; y += 400) { window.scrollTo({ top: y, behavior: "instant" }); await new Promise((r) => setTimeout(r, 50)); }
     window.scrollTo({ top: 0, behavior: "instant" });
-    await new Promise((r) => setTimeout(r, 300));
+    await new Promise((r) => setTimeout(r, 400));
   });
 }
-// The element at the centre of a locator must be that element (or inside it): it is visible AND not covered.
+// Visible, not zero-sized, not covered by anything (e.g. the sticky header or bottom bar): the element at its centre is itself.
 async function clickable(loc) {
-  return loc.evaluate((el) => {
-    el.scrollIntoView({ block: "nearest" });
+  if (!(await loc.count())) return false;
+  return loc.first().evaluate((el) => {
+    el.scrollIntoView({ block: "center", behavior: "instant" });
     const r = el.getBoundingClientRect();
-    if (r.width === 0 || r.height === 0) return false;
+    const cs = getComputedStyle(el);
+    if (r.width < 1 || r.height < 1 || cs.visibility === "hidden" || +cs.opacity < 0.5) return false;
     const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return !!top && (top === el || el.contains(top));
   });
 }
+const shot = async (page, name) => {
+  const f = path.join(OUT, `${name}.png`);
+  await page.screenshot({ path: f, fullPage: true });
+  results.shots.push(f);
+};
 
-// 1. Every page, both themes, both viewports
-for (const theme of themes) for (const [vpName, opts] of Object.entries(viewports)) {
-  const ctx = await ctxFor(theme, opts);
+const titles = new Map();
+const descriptions = new Map();
+const internalLinks = new Set();
+
+// 1. Every page at phone (390), tablet (768), small laptop (1024) and desktop (1440) widths
+for (const [vp, opts] of Object.entries(viewports)) {
+  const ctx = await browser.newContext(opts);
   for (const p of pages) {
-    const where = `${p} [${theme}/${vpName}]`;
+    const where = `${p} [${vp}]`;
     const page = await ctx.newPage();
     const errs = watch(page);
-    const res = await page.goto(BASE + p, { waitUntil: "networkidle" });
-    check(res.status() === (p === "/nope-404" ? 404 : 200), where, `status ${res.status()}`);
-    check((await page.evaluate(() => document.documentElement.classList.contains("dark"))) === (theme === "dark"), where, "theme class wrong");
+    const res = await page.goto(url(p), { waitUntil: "networkidle" });
+    check(res.status() === 200, where, `status ${res.status()}`);
     await scrollThrough(page);
-    const hidden = await page.evaluate(() => document.querySelectorAll(".reveal:not(.in)").length);
-    check(!hidden, where, `${hidden} reveal blocks never became visible`);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    check(overflow <= 1, where, `horizontal overflow ${overflow}px`);
-    await page.addScriptTag({ content: axeSource });
-    const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((x) => ({ id: x.id, n: x.nodes.length, sample: x.nodes[0]?.html.slice(0, 110) })));
-    check(!v.length, where, "axe " + JSON.stringify(v));
-    const e = errs.filter((x) => !(p === "/nope-404" && x.includes("404")));
-    check(!e.length, where, "console/network " + e.slice(0, 3).join(" | "));
-    if (["/", "/about", "/insights/hybrid-work-office-portfolio", "/contact", "/tools/roi-calculator", "/services/real-estate-advisory"].includes(p)) {
-      const file = path.join(OUT, `${p === "/" ? "home" : p.slice(1).replace(/\//g, "_")}-${theme}-${vpName}.png`);
-      await page.screenshot({ path: file, fullPage: true });
-      results.shots.push(file);
+
+    const info = await page.evaluate(() => ({
+      title: document.title,
+      desc: document.querySelector('meta[name="description"]')?.content ?? "",
+      lang: document.documentElement.lang,
+      h1: document.querySelectorAll("h1").length,
+      text: document.body.innerText,
+      hiddenReveals: document.querySelectorAll(".reveal:not(.in)").length,
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      badImgs: [...document.images].filter((i) => !i.complete || i.naturalWidth === 0 || !i.hasAttribute("alt")).map((i) => i.src),
+      links: [...document.querySelectorAll("a[href]")].map((a) => a.href),
+      placeholders: [...document.querySelectorAll("[data-placeholder]")].map((e) => e.dataset.placeholder),
+      h1Font: getComputedStyle(document.querySelector("h1")).fontFamily,
+      bodyFont: getComputedStyle(document.body).fontFamily,
+      bodySize: getComputedStyle(document.body).fontSize,
+      autoplay: document.querySelectorAll("video[autoplay], [aria-roledescription='carousel'], dialog[open], [role='dialog']").length,
+    }));
+    if (vp === "desktop") {
+      titles.set(p, info.title);
+      descriptions.set(p, info.desc);
+      results.placeholders[p] = [...new Set(info.placeholders)];
     }
+    check(info.lang === "en", where, `lang="${info.lang}"`);
+    check(info.h1 === 1, where, `${info.h1} h1 elements`);
+    check(!BANNED.test(info.text) && !BANNED_CS.test(info.text), where, `banned text: ${info.text.match(BANNED)?.[0] ?? info.text.match(BANNED_CS)?.[0]}`);
+    check(/Reva Gracia/.test(info.text), where, "brand name missing");
+    check(!info.hiddenReveals, where, `${info.hiddenReveals} reveal blocks never became visible`);
+    check(info.overflow <= 1, where, `horizontal overflow ${info.overflow}px`);
+    check(!info.badImgs.length, where, `images not loaded or without alt: ${info.badImgs.join(", ")}`);
+    check(/Lora/.test(info.h1Font), where, `h1 font ${info.h1Font}`);
+    check(/Poppins/.test(info.bodyFont) && info.bodySize === "16px", where, `body font ${info.bodyFont} ${info.bodySize}`);
+    check(!info.autoplay, where, "carousel, autoplay video or dialog present");
+    info.links.forEach((l) => internalLinks.add(l));
+
+    await page.addScriptTag({ content: axeSource });
+    const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] })).violations.map((x) => ({ id: x.id, n: x.nodes.length, sample: x.nodes[0]?.html.slice(0, 120) })));
+    check(!v.length, where, "axe " + JSON.stringify(v));
+
+    // Header: logo (horizontal, >= 220 px wide per the Brand Book) and the booking button or menu
+    const logoW = await page.locator("header a[aria-label='Reva Gracia, home'] img").evaluate((i) => i.getBoundingClientRect().width);
+    check(logoW >= 220, where, `header logo ${logoW}px wide (< 220)`);
+    check(await clickable(page.locator("header a[aria-label='Reva Gracia, home']")), where, "header logo link not clickable");
+    if (vp === "desktop") {
+      for (const label of ["What We Do", "Who We Serve", "About", "Insights", "Contact"]) {
+        check(await clickable(page.locator("header nav[aria-label='Main']").first().getByRole("link", { name: label, exact: true })), where, `nav "${label}" not clickable`);
+      }
+      check(await clickable(page.locator("header").getByRole("link", { name: "Book a Conversation" })), where, "header Book a Conversation not clickable");
+      check(await clickable(page.locator("a[data-track='whatsapp-float']")), where, "floating WhatsApp not clickable");
+    } else {
+      check(await clickable(page.getByRole("button", { name: "Open menu" })), where, "menu button not clickable");
+      if (vp === "phone") {
+        check(await clickable(page.locator("a[data-track='cta-bar']")), where, "bottom Book button not clickable");
+        check(await clickable(page.locator("a[data-track='whatsapp-bar']")), where, "bottom WhatsApp not clickable");
+      } else {
+        check(await clickable(page.locator("header").getByRole("link", { name: "Book a Conversation" })), where, "header Book a Conversation not clickable");
+      }
+    }
+    // Footer: legal links, LinkedIn, contact details, copyright; reversed logo >= 180 px
+    const footer = page.locator("footer");
+    for (const name of ["Privacy Policy", "Terms"]) check(await clickable(footer.getByRole("link", { name })), where, `footer "${name}" not clickable`);
+    check(await clickable(footer.getByRole("link", { name: /LinkedIn/ })), where, "footer LinkedIn not clickable");
+    check(await clickable(footer.locator("a[href^='mailto:']")), where, "footer email not clickable");
+    check(await clickable(footer.locator("a[href^='tel:']")), where, "footer phone not clickable");
+    check(/©\s?\d{4} Reva Gracia/.test(await footer.innerText()), where, "copyright missing");
+    const flogo = await footer.locator("img").first().evaluate((i) => i.getBoundingClientRect().width);
+    check(flogo >= 180, where, `footer logo ${flogo}px wide (< 180)`);
+
+    if (["/", "/contact", "/insights/why-customers-try-but-do-not-return", "/services"].includes(p)) await shot(page, `${vp}-${p.replace(/\W+/g, "_").replace(/^_|_$/g, "") || "home"}`);
+    check(!errs.length, where, "console/network " + errs.slice(0, 3).join(" | "));
     await page.close();
   }
   await ctx.close();
 }
 
-// 2. Navigation menus: the part that must work on a real phone
-for (const theme of themes) {
-  for (const width of [320, 360, 390, 430, 768, 1023]) {
-    for (const scrolled of [false, true]) {
-      const where = `mobile menu [${theme}/${width}px${scrolled ? "/scrolled" : ""}]`;
-      const height = width >= 768 ? 1024 : 700;
-      const ctx = await ctxFor(theme, { viewport: { width, height }, isMobile: true, hasTouch: true });
-      const page = await ctx.newPage();
-      await page.goto(BASE + "/", { waitUntil: "networkidle" });
-      if (scrolled) await page.evaluate(() => window.scrollTo({ top: 900, behavior: "instant" }));
-      await page.getByRole("button", { name: "Open menu" }).tap();
-      const panel = page.locator("#mobile-nav");
-      await panel.waitFor({ state: "visible" });
-      const box = await panel.boundingBox();
-      check(box && box.height >= height - 72 - 4, where, `panel only ${box?.height}px tall (viewport ${height}px)`);
-      check(box && box.width >= width - 1, where, `panel width ${box?.width}`);
-      for (const href of ["/about", "/services", "/work", "/insights", "/contact", "/services/management-consulting", "/services/real-estate-advisory", "/services/growth-consulting", "/services/training-and-coaching", "/services/investment-consulting"]) {
-        check(await clickable(panel.locator(`a[href="${href}"]`).first()), where, `link ${href} not visible/clickable`);
-      }
-      check(await clickable(panel.getByRole("link", { name: /Book a consultation/ })), where, "CTA button not clickable");
-      check(await page.evaluate(() => document.body.style.overflow === "hidden"), where, "page scroll not locked while open");
-      await page.keyboard.press("Escape");
-      await page.waitForTimeout(150);
-      check((await panel.count()) === 0, where, "Escape did not close the menu");
-      check(await page.evaluate(() => document.body.style.overflow === ""), where, "scroll lock stuck after closing");
-      await page.getByRole("button", { name: "Open menu" }).tap();
-      await page.getByRole("button", { name: "Close menu" }).tap();
-      check((await page.locator("#mobile-nav").count()) === 0, where, "Close button did not close");
-      await page.getByRole("button", { name: "Open menu" }).tap();
-      await page.locator('#mobile-nav a[href="/about"]').tap();
-      await page.waitForURL("**/about");
-      await page.waitForTimeout(300);
-      check((await page.locator("#mobile-nav").count()) === 0, where, "menu stayed open after navigating");
-      if (width === 390 && !scrolled) {
-        await page.getByRole("button", { name: "Open menu" }).tap();
-        await page.screenshot({ path: path.join(OUT, `menu-open-${theme}.png`) });
-      }
-      await ctx.close();
+// 2. Unique titles and descriptions
+check(new Set(titles.values()).size === titles.size, "titles", `not unique: ${JSON.stringify([...titles])}`);
+check(new Set(descriptions.values()).size === descriptions.size && [...descriptions.values()].every((d) => d.length > 50), "descriptions", "missing or not unique");
+
+// 3. Every internal link answers 200 and every #anchor exists; external links are well formed (not fetched)
+{
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  const origin = new URL(BASE).origin;
+  for (const l of [...internalLinks].sort()) {
+    const u = new URL(l);
+    if (u.protocol === "mailto:" || u.protocol === "tel:") { check(/^(mailto:[^@]+@[^@]+\.\w+|tel:\+\d{10,})/.test(l), "link", `bad ${l}`); continue; }
+    if (u.origin !== origin) { check(/^https:\/\/(wa\.me\/\d{10,15}\?text=|www\.linkedin\.com\/)/.test(l), "link", `unexpected external ${l}`); continue; }
+    if (STATIC) check(u.pathname.startsWith(new URL(BASE).pathname), "link", `missing basePath ${l}`);
+    const r = await page.request.get(u.origin + u.pathname);
+    check(r.status() === 200, "link", `${r.status()} ${l}`);
+    if (u.hash) {
+      await page.goto(u.origin + u.pathname, { waitUntil: "domcontentloaded" });
+      check(await page.locator(u.hash).count(), "link", `anchor ${u.hash} missing on ${u.pathname}`);
     }
   }
-  // Desktop navigation and the Services dropdown
-  const ctx = await ctxFor(theme, { viewport: { width: 1280, height: 800 } });
-  const page = await ctx.newPage();
-  const where = `desktop nav [${theme}]`;
-  await page.goto(BASE + "/", { waitUntil: "networkidle" });
-  check(!(await page.getByRole("button", { name: "Open menu" }).isVisible()), where, "hamburger visible on desktop");
-  for (const href of ["/about", "/services", "/work", "/insights", "/contact"]) check(await clickable(page.locator(`nav[aria-label="Primary"] > a[href="${href}"], nav[aria-label="Primary"] a[href="${href}"]`).first()), where, `nav link ${href} not clickable`);
-  await page.locator('nav[aria-label="Primary"] a[href="/services"]').hover();
-  const item = page.locator('nav[aria-label="Primary"] a[href="/services/growth-consulting"]');
-  await item.waitFor({ state: "visible" });
-  check(await clickable(item), where, "dropdown item hidden or covered on hover");
-  await item.click();
-  await page.waitForURL("**/services/growth-consulting");
-  ok();
-  await page.goto(BASE + "/", { waitUntil: "networkidle" });
-  await page.keyboard.press("Tab"); // skip link
-  await page.locator('nav[aria-label="Primary"] a[href="/services"]').focus();
-  check(await clickable(page.locator('nav[aria-label="Primary"] a[href="/services/real-estate-advisory"]')), where, "dropdown not reachable by keyboard focus");
+  for (const f of ["/sitemap.xml", "/robots.txt", "/opengraph-image", "/icon.png"]) {
+    const r = await page.request.get(BASE + f);
+    check(r.status() === 200, f, `status ${r.status()}`);
+    if (f === "/sitemap.xml") {
+      const xml = await r.text();
+      for (const p of pages) check(xml.includes(`${p === "/" ? "" : p}</loc>`) || p === "/", f, `missing ${p}`);
+      check(!/Gratias|work|tools/.test(xml.replace(/reva-gratias/g, "")), f, "old pages listed");
+    }
+  }
+  // 404
+  if (!STATIC) {
+    const r = await page.goto(BASE + "/nope-404");
+    check(r.status() === 404 && (await page.locator("h1").innerText()).includes("could not find"), "/nope-404", "404 page wrong");
+  } else {
+    const r = await page.request.get(BASE + "/404.html");
+    check(r.status() === 200, "/404.html", `status ${r.status()}`);
+  }
   await ctx.close();
 }
 
-// 3. Interactions
+// 4. Phone menu: opens, shows every page, navigates, closes
 {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
+  const ctx = await browser.newContext(viewports.phone);
   const page = await ctx.newPage();
-  await page.goto(BASE + "/", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Switch to dark theme" }).click();
-  check(await page.evaluate(() => document.documentElement.classList.contains("dark")), "theme toggle", "did not switch to dark");
-  const bgDark = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  await page.reload({ waitUntil: "networkidle" });
-  check(await page.evaluate(() => document.documentElement.classList.contains("dark")), "theme toggle", "dark did not persist after reload");
-  await page.getByRole("button", { name: "Switch to light theme" }).click();
-  const bgLight = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  check(bgDark !== bgLight, "theme toggle", `background unchanged (${bgDark})`);
-  await ctx.close();
-}
-{
-  const ctx = await browser.newContext({ colorScheme: "dark" });
-  const page = await ctx.newPage();
-  await page.goto(BASE + "/", { waitUntil: "networkidle" });
-  check(await page.evaluate(() => document.documentElement.classList.contains("dark")), "system theme", "dark system preference ignored");
-  await ctx.close();
-}
-{
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
-  const page = await ctx.newPage();
-  await page.goto(BASE + "/insights", { waitUntil: "networkidle" });
-  const cards = () => page.locator("main section a[href^='/insights/']").count();
-  const all = await cards();
-  await page.fill("#insight-search", "lease");
-  await page.waitForTimeout(200);
-  const searched = await cards();
-  check(searched < all && searched >= 1, "insights search", `all=${all} searched=${searched}`);
-  await page.fill("#insight-search", "zzzzqq");
-  await page.waitForTimeout(200);
-  check(await page.getByText("Nothing matches that search.").isVisible(), "insights search", "no empty state");
-  await page.getByRole("button", { name: "Reset filters" }).click();
-  await page.getByRole("button", { name: "Growth", exact: true }).click();
-  await page.waitForTimeout(200);
-  check((await cards()) >= 1 && (await cards()) < all, "insights filter", "category filter did nothing");
-  await ctx.close();
-}
-{
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  const page = await ctx.newPage();
-  await page.goto(BASE + "/tools/roi-calculator", { waitUntil: "networkidle" });
-  const irr = () => page.locator("p", { hasText: /^Levered IRR$/ }).locator("xpath=following-sibling::p").first().innerText();
-  const before = await irr();
-  await page.locator("#roi-rent").fill("25");
-  await page.waitForTimeout(150);
-  const after = await irr();
-  check(before !== after && /^-?\d+(\.\d)?%$/.test(after), "calculator", `IRR ${before} → ${after}`);
-  await ctx.close();
-}
-{
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
-  const page = await ctx.newPage();
-  await page.goto(BASE + "/contact", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: /Send message/ }).click();
-  check((await page.locator('[role="alert"]').count()) >= 3, "contact form", "validation errors missing");
-  await page.fill("#name", "Test User");
-  await page.fill("#email", "test@example.com");
-  await page.fill("#message", "We would like to discuss a campus relocation for 300 people.");
-  await page.getByRole("button", { name: /Send message/ }).click();
-  check(await page.getByText("We have your message").waitFor({ timeout: 5000 }).then(() => true, () => false), "contact form", "no success state");
-  await ctx.close();
-}
-{
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  const page = await ctx.newPage();
-  await page.goto(BASE + "/", { waitUntil: "networkidle" });
-  await page.locator("details summary").first().click();
-  check(await page.locator("details").first().evaluate((d) => d.open), "faq", "did not open");
-  await ctx.close();
-}
-{
-  const ctx = await browser.newContext({ javaScriptEnabled: false });
-  const page = await ctx.newPage();
-  await page.goto(BASE + "/", { waitUntil: "load" });
-  const op = await page.evaluate(() => Math.min(...[...document.querySelectorAll(".reveal")].map((e) => Number(getComputedStyle(e).opacity))));
-  check(op === 1, "no-JS", `reveal content hidden (opacity ${op})`);
-  await ctx.close();
-}
-
-// ---- new features: skyline, estate index, command palette ----
-for (const theme of ["light", "dark"]) {
-  const ctx = await ctxFor(theme, { viewport: { width: 1440, height: 900 } });
-  const page = await ctx.newPage();
-  await page.goto(BASE + "/", { waitUntil: "networkidle" });
-  const t = `${theme} features`;
-  // skyline hover -> card changes and tower link points to a service
-  const towers = page.locator("svg a[aria-label]");
-  check((await towers.count()) === 5, t, `skyline towers ${await towers.count()}`);
-  const before = await page.getByTestId("skyline-card").innerText();
-  await towers.nth(2).hover();
-  const after = await page.getByTestId("skyline-card").innerText();
-  check(before !== after, t, "skyline card did not change on hover");
-  check((await towers.nth(2).getAttribute("href")).startsWith("/services/"), t, "tower href");
-  // estate index
-  const idx = page.getByTestId("index-value");
-  await idx.scrollIntoViewIfNeeded();
-  const v0 = await idx.innerText();
-  await page.getByRole("button", { name: "Dubai" }).click();
-  await page.getByRole("button", { name: "Vacancy" }).click();
-  const v1 = await idx.innerText();
-  check(v1 !== v0 && v1.endsWith("%"), t, `index value ${v0} -> ${v1}`);
-  await page.locator("#index-scrub").fill("0");
-  check((await idx.innerText()) === "11.0%", t, "scrub to Q1 25 should be 11.0%");
-  // palette
-  await page.keyboard.press("Control+k");
-  const dlg = page.getByRole("dialog", { name: "Search the site" });
-  check(await dlg.isVisible(), t, "palette did not open with Ctrl+K");
-  check(await page.evaluate(() => document.activeElement?.getAttribute("role") === "combobox"), t, "palette input not focused");
-  await page.keyboard.type("calcul");
-  check((await dlg.getByRole("option").count()) >= 1, t, "no result for calcul");
-  await page.keyboard.press("Enter");
-  await page.waitForURL("**/tools/roi-calculator", { timeout: 8000 }).then(() => ok(), () => fail(t, "Enter did not navigate"));
-  check(!(await dlg.isVisible().catch(() => false)), t, "palette stayed open after navigating");
-  await page.getByRole("button", { name: /Search the site/ }).click();
-  check(await dlg.isVisible(), t, "header search button did not open palette");
-  await page.waitForFunction(() => document.activeElement?.getAttribute("role") === "combobox");
-  await page.keyboard.type("zzzzqq");
-  check(await dlg.getByText("No matches").isVisible(), t, "no empty state");
+  await page.goto(url("/"), { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const menu = page.locator("#mobile-nav");
+  check(await menu.isVisible(), "phone menu", "did not open");
+  for (const label of ["What We Do", "Who We Serve", "About", "Insights", "Contact", "Book a Conversation"]) check(await clickable(menu.getByRole("link", { name: label, exact: true })), "phone menu", `"${label}" not clickable`);
+  await shot(page, "phone-menu-open");
+  await menu.getByRole("link", { name: "Who We Serve" }).click();
+  await page.waitForURL(/clients/);
+  check(await page.locator("h1").innerText().then((t) => /outgrown informal/.test(t)), "phone menu", "did not reach Who We Serve");
+  check(!(await menu.isVisible()), "phone menu", "stayed open after navigating");
+  await page.getByRole("button", { name: "Open menu" }).click();
   await page.keyboard.press("Escape");
-  check(!(await dlg.isVisible()), t, "Escape did not close palette");
-  await ctx.close();
-}
-{
-  const ctx = await ctxFor("dark", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  const page = await ctx.newPage();
-  await page.goto(BASE + "/", { waitUntil: "networkidle" });
-  const sw = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  check(sw <= 1, "mobile features", `horizontal overflow ${sw}px`);
-  const towers = page.locator("svg a[aria-label]");
-  await towers.nth(1).scrollIntoViewIfNeeded();
-  await page.getByTestId("index-value").scrollIntoViewIfNeeded();
-  await page.getByRole("button", { name: "Bengaluru" }).tap();
+  check(!(await menu.isVisible()), "phone menu", "Escape did not close");
   await ctx.close();
 }
 
-// ---- redesign: ticker, compass, impact replay, sticky bar, palette ----
-for (const theme of ["light", "dark"]) {
-  const ctx = await ctxFor(theme, { viewport: { width: 1440, height: 900 } });
+// 5. Contact form: consent unticked by default and required; errors; success message
+for (const vp of ["phone", "desktop"]) {
+  const where = `contact form [${vp}]`;
+  const ctx = await browser.newContext(viewports[vp]);
   const page = await ctx.newPage();
-  await page.goto(BASE + "/", { waitUntil: "networkidle" });
-  const t = `${theme} redesign`;
-  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  const [r, g, b] = bg.match(/\d+/g).map(Number);
-  check(!(r > g && g > b && r - b > 12), t, `background looks warm/beige: ${bg}`);   // beige always has r > g > b
-  check(await page.locator(".ticker li").count() > 20, t, "ticker has no items");
-  // compass: three answers lead to a recommendation, and Start again resets
-  const compass = page.getByTestId("compass");
-  await compass.scrollIntoViewIfNeeded();
-  await compass.getByRole("button", { name: /I rent or run offices/ }).click();
-  await compass.getByRole("button", { name: /lease is ending/ }).click();
-  await compass.getByRole("button", { name: /Within weeks/ }).click();
-  const res = page.getByTestId("compass-result");
-  check(await res.isVisible(), t, "compass gave no result");
-  check((await res.innerText()).includes("Real Estate Advisory"), t, "compass recommended the wrong service");
-  await compass.getByRole("button", { name: "Start again" }).click();
-  check(await compass.getByText("Who are you?").isVisible(), t, "compass did not reset");
-  // impact replay: scrubbing changes numbers and month label
-  const imp = page.getByTestId("impact");
-  await imp.scrollIntoViewIfNeeded();
-  const v1 = await imp.getByTestId("impact-value").first().innerText();
-  await page.locator("#impact-scrub").fill("0");
-  const v0 = await imp.getByTestId("impact-value").first().innerText();
-  check(v0 === "48%" && v1 === "78%", t, `impact values ${v0} / ${v1}`);
-  check((await imp.getByTestId("impact-month").innerText()) === "Day zero", t, "impact month label");
-  await imp.getByRole("tab", { name: "Landlord repositioning" }).click();
-  await page.locator("#impact-scrub").fill("100");
-  check((await imp.getByTestId("impact-value").first().innerText()) === "9%", t, "second story did not load");
+  const errs = watch(page);
+  await page.goto(url("/contact"), { waitUntil: "networkidle" });
+  const consent = page.locator("#consent");
+  check(!(await consent.isChecked()), where, "consent ticked by default");
+  check((await page.locator("label[for='consent'] a").getAttribute("href"))?.includes("/privacy"), where, "consent does not link to privacy");
+  const options = await page.locator("#challenge option:not([disabled])").allInnerTexts();
+  check(JSON.stringify(options) === JSON.stringify(["Winning customers", "Keeping customers", "Profitability", "Team and processes", "Other"]), where, `dropdown options ${options}`);
+  for (const id of ["name", "company", "phone", "email", "city", "challenge", "message"]) check(await page.locator(`#${id}`).isVisible(), where, `field ${id} missing`);
+  const submit = page.getByRole("button", { name: "Send" });
+  check(await clickable(submit), where, "Send button not clickable");
+  await submit.click();
+  for (const id of ["name", "phone", "email", "challenge", "consent"]) check((await page.locator(`#${id}`).getAttribute("aria-invalid")) === "true", where, `${id} not flagged when empty`);
+  check((await page.evaluate(() => document.activeElement?.id)) === "name", where, "focus did not move to first error");
+  await page.fill("#name", "Test Person");
+  await page.fill("#company", "Test Company");
+  await page.fill("#phone", "+91 98765 43210");
+  await page.fill("#email", "test@example.com");
+  await page.fill("#city", "Indore");
+  await page.selectOption("#challenge", "Keeping customers");
+  await page.fill("#message", "End-to-end test message.");
+  await submit.click();
+  check(await page.locator("#consent-err").isVisible(), where, "sent without consent");
+  check((await page.locator("#name").getAttribute("aria-invalid")) === "false", where, "name still flagged after filling");
+  await consent.check();
+  const apiResp = STATIC ? null : page.waitForResponse((r) => r.url().endsWith("/api/contact"));
+  await submit.click();
+  if (apiResp) check((await apiResp).status() === 200, where, "API did not accept a valid enquiry");
+  await page.waitForSelector("[role='status']", { timeout: 5000 }).catch(() => {});
+  const status = await page.locator("[role='status']").innerText().catch(() => "");
+  check(status.includes("Thank you. We will reply within two working days."), where, `success message: "${status}"`);
+  await shot(page, `${vp}-contact-success`);
+  check(!errs.filter((e) => !/mailto/.test(e)).length, where, errs.join(" | "));
   await ctx.close();
 }
-{
-  const ctx = await ctxFor("dark", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  const page = await ctx.newPage();
-  await page.goto(BASE + "/", { waitUntil: "networkidle" });
-  const bar = page.getByRole("link", { name: "Book a consultation" }).last();
-  const hidden0 = await page.evaluate(() => { const a = [...document.querySelectorAll('a[href="/contact"]')].pop(); return getComputedStyle(a.parentElement).opacity; });
-  check(hidden0 === "0", "mobile sticky bar", "should be hidden on first screen");
-  await page.evaluate(() => window.scrollTo({ top: 1400, behavior: "instant" }));
-  await page.waitForTimeout(500);
-  const vis = await page.evaluate(() => { const a = [...document.querySelectorAll('a[href="/contact"]')].pop(); const r = a.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { op: getComputedStyle(a.parentElement).opacity, hit: a.contains(top), bottomGap: innerHeight - r.bottom }; });
-  check(vis.op === "1" && vis.hit, "mobile sticky bar", `not visible or covered after scroll: ${JSON.stringify(vis)}`);
-  check(vis.bottomGap > 0 && vis.bottomGap < 40, "mobile sticky bar", `bad position ${vis.bottomGap}`);
+
+// 6. API (server mode only): rejects incomplete enquiries
+if (!STATIC) {
+  const ctx = await browser.newContext();
+  const bad = await ctx.request.post(BASE + "/api/contact", { data: { name: "A", email: "a@b.co", phone: "9876543210", challenge: "Other" } });
+  check(bad.status() === 422, "api", `missing consent accepted (${bad.status()})`);
+  const good = await ctx.request.post(BASE + "/api/contact", { data: { name: "A", email: "a@b.co", phone: "9876543210", challenge: "Other", consent: "yes" } });
+  check(good.status() === 200, "api", `valid enquiry ${good.status()}`);
   await ctx.close();
+}
+
+// 7. Reduced motion: no travelling bead, no line drawing. No JavaScript: everything still visible.
+{
+  const ctx = await browser.newContext({ ...viewports.desktop, reducedMotion: "reduce" });
+  const page = await ctx.newPage();
+  await page.goto(url("/"), { waitUntil: "networkidle" });
+  const rm = await page.evaluate(() => ({
+    bead: getComputedStyle(document.querySelector(".bead")).display,
+    draw: getComputedStyle(document.querySelector(".river-draw")).animationName,
+  }));
+  check(rm.bead === "none" && rm.draw === "none", "reduced motion", JSON.stringify(rm));
+  await ctx.close();
+  const nojs = await browser.newContext({ ...viewports.phone, javaScriptEnabled: false });
+  const p2 = await nojs.newPage();
+  await p2.goto(url("/"), { waitUntil: "networkidle" });
+  const op = await p2.evaluate(() => [...document.querySelectorAll(".reveal")].map((e) => +getComputedStyle(e).opacity));
+  check(op.length > 0 && op.every((o) => o === 1), "no javascript", `hidden blocks: ${op}`);
+  await nojs.close();
 }
 
 await browser.close();
-fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify(results, null, 2));
-console.log(`passes: ${results.passes}\nproblems: ${results.problems.length}`);
-for (const p of results.problems) console.log(" -", p);
+const file = path.join(path.dirname(new URL(import.meta.url).pathname), `results-${MODE}.json`);
+fs.writeFileSync(file, JSON.stringify(results, null, 2));
+console.log(`${MODE}: ${results.passes} passed, ${results.problems.length} problems`);
+for (const p of results.problems.slice(0, 40)) console.log(" -", p);
+console.log("placeholders shown:", JSON.stringify(results.placeholders));
+console.log("results:", file, "| screenshots:", OUT);
+process.exit(results.problems.length ? 1 : 0);

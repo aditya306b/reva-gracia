@@ -1,21 +1,12 @@
-export function LogoMark({ className = "h-9 w-9" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 40 40" className={className} aria-hidden>
-      <rect width="40" height="40" rx="10" className="fill-primary" />
-      <path d="M11 29V11h9.2c3.6 0 5.8 1.9 5.8 4.9 0 2.5-1.5 4.2-3.9 4.7L27.5 29h-4.3l-4.4-7.9h-3.5V29zm4.3-11.4h4.6c1.4 0 2.2-.7 2.2-1.8s-.8-1.8-2.2-1.8h-4.6z" className="fill-on-primary" />
-      <path d="M26 31h5" stroke="var(--brass-fill)" strokeWidth="2.4" strokeLinecap="round" />
-    </svg>
-  );
+import Image from "next/image";
+import { asset } from "@/config/site";
+
+// Brand Book: horizontal lockup for the website header (min 220 px wide), full colour on light only;
+// reversed lockup on navy (primary min 180 px). Never on busy photos. Files: public/brand/.
+export function LogoHorizontal({ width = 232 }: { width?: number }) {
+  return <Image src={asset("/brand/logo-horizontal.png")} alt="Reva Gracia" width={width} height={Math.round((width * 120) / 720)} priority unoptimized />;
 }
 
-export function Logo({ className = "" }: { className?: string }) {
-  return (
-    <span className={`inline-flex items-center gap-3 ${className}`}>
-      <LogoMark />
-      <span className="leading-none">
-        <span className="block font-display text-xl tracking-tight">Reva Gratias</span>
-        <span className="mt-1 block text-[0.62rem] font-semibold uppercase tracking-[0.24em] text-muted">Estate &amp; Advisory</span>
-      </span>
-    </span>
-  );
+export function LogoReversed({ width = 200 }: { width?: number }) {
+  return <Image src={asset("/brand/logo-reversed.png")} alt="Reva Gracia, Grace in growth" width={width} height={Math.round((width * 427) / 560)} unoptimized />;
 }

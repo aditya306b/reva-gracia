@@ -1,40 +1,25 @@
 import type { Metadata } from "next";
-import { Container, PageHero, CtaBand } from "@/components/ui";
-import { PostCard } from "@/components/cards";
-import { InsightsExplorer } from "@/components/insights-explorer";
-import { NewsletterForm } from "@/components/newsletter-form";
-import { posts } from "@/data/posts";
+import { ClosingBanner, Container, PageHeader } from "@/components/ui";
+import { ArticleCard } from "@/components/cards";
+import { articles } from "@/content/articles";
+import { home } from "@/content/en";
 
 export const metadata: Metadata = {
-  title: "Insights",
-  description: "Articles on commercial real estate, growth strategy, management, investment and leadership from the Reva Gratias partners.",
+  title: "Insights: customer growth and retention",
+  description: "Short, practical articles from Reva Gracia on why customers do not return, what builds trust in a digital service and what subscription businesses teach about retention.",
   alternates: { canonical: "/insights" },
 };
 
-export default function Insights() {
-  const sorted = [...posts].sort((a, b) => b.date.localeCompare(a.date));
-  const featured = sorted.find((p) => p.featured) ?? sorted[0];
-  const rest = sorted.filter((p) => p.slug !== featured.slug);
+export default function InsightsPage() {
   return (
     <>
-      <PageHero eyebrow="Insights" title={<>Notes on estate, capital and <span className="text-brass">leadership</span>.</>} lead="Practical thinking from the people doing the work. No jargon, no fluff." />
-      <section className="py-14 sm:py-20">
-        <Container>
-          <h2 className="sr-only">Featured article</h2>
-          <PostCard p={featured} large />
-          <div className="mt-16"><h2 className="sr-only">All articles</h2><InsightsExplorer posts={rest} /></div>
-        </Container>
-      </section>
-      <section className="border-t border-line bg-surface-2/50 py-16">
-        <Container className="grid items-center gap-8 lg:grid-cols-2">
-          <div>
-            <h2 className="font-display text-3xl sm:text-4xl">Get The Reva Letter.</h2>
-            <p className="mt-3 max-w-md text-muted">One considered email a month on estate, capital and leadership.</p>
-          </div>
-          <div className="max-w-md"><NewsletterForm /></div>
-        </Container>
-      </section>
-      <CtaBand />
+      <PageHeader eyebrow="Insights" title="Notes on winning customers and keeping them." intro="Short, practical articles for founders and family businesses." />
+      <Container className="py-14 sm:py-20">
+        <ul className="grid gap-5 md:grid-cols-3">
+          {articles.map((a) => (<li key={a.slug}><ArticleCard a={a} /></li>))}
+        </ul>
+      </Container>
+      <ClosingBanner title={home.closing.title} cta={home.closing.cta} />
     </>
   );
 }

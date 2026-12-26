@@ -1,33 +1,48 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Arrow, Check } from "./icons";
+import { site } from "@/config/site";
 
-const topics = ["Management Consulting", "Real Estate Advisory", "Growth Consulting", "Training & Coaching", "Investment Consulting", "Something else"];
-type Errors = Partial<Record<"name" | "email" | "message", string>>;
+type Field = "name" | "phone" | "email" | "challenge" | "consent";
+type Errors = Partial<Record<Field, string>>;
 
-export function ContactForm() {
+export function ContactForm({ challenges, success }: { challenges: string[]; success: string }) {
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "fail">("idle");
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const fd = new FormData(form);
     const data = Object.fromEntries(fd) as Record<string, string>;
     const next: Errors = {};
-    if (!data.name?.trim()) next.name = "Please tell us your name.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email ?? "")) next.email = "Please enter a valid email address.";
-    if ((data.message ?? "").trim().length < 20) next.message = "A few more details help us prepare (at least 20 characters).";
+    if (!data.name?.trim()) next.name = "Please enter your name.";
+    if ((data.phone ?? "").replace(/\D/g, "").length < 10) next.phone = "Please enter a phone number with at least 10 digits.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((data.email ?? "").trim())) next.email = "Please enter a valid email address.";
+    if (!data.challenge) next.challenge = "Please choose your main challenge.";
+    if (data.consent !== "yes") next.consent = "Please agree so that we can reply to you.";
     setErrors(next);
     if (Object.keys(next).length) {
-      (e.currentTarget.querySelector("[aria-invalid='true']") as HTMLElement | null)?.focus();
+      (form.elements.namedItem(Object.keys(next)[0]) as HTMLElement | null)?.focus();
       return;
     }
-    if (data.website) return setStatus("done"); // honeypot
+    if (data.website) return setStatus("done"); // spam trap: people never fill this hidden field
+
     if (process.env.NEXT_PUBLIC_STATIC === "1") {
-      // Static hosting (GitHub Pages) has no server: open the visitor's mail app instead.
-      const body = `${data.message}\n\n${data.name}${data.company ? `, ${data.company}` : ""}\n${data.email}`;
-      window.location.href = `mailto:hello@revagratias.example?subject=${encodeURIComponent(`${data.topic ?? "Enquiry"} - ${data.name}`)}&body=${encodeURIComponent(body)}`;
+      // Static hosting (GitHub Pages) has no server: hand the enquiry to the visitor's mail app.
+      const lines = [
+        `Name: ${data.name}`,
+        `Company: ${data.company || "-"}`,
+        `Phone: ${data.phone}`,
+        `Email: ${data.email}`,
+        `City: ${data.city || "-"}`,
+        `Main challenge: ${data.challenge}`,
+        "",
+        data.message || "",
+      ];
+      window.location.href = `mailto:${site.email.value}?subject=${encodeURIComponent(`Conversation request: ${data.name}`)}&body=${encodeURIComponent(lines.join("\n"))}`;
       return setStatus("done");
     }
     setStatus("sending");
@@ -41,54 +56,82 @@ export function ContactForm() {
 
   if (status === "done") {
     return (
-      <div role="status" className="rounded-2xl border border-line bg-surface p-10 text-center shadow-[var(--shadow)]">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald/15 text-emerald"><Check className="h-7 w-7" /></span>
-        <h2 className="mt-5 font-display text-3xl">Thank you. We have your message.</h2>
-        <p className="mt-3 text-muted">A partner will reply within one working day.</p>
+      <div role="status" className="rounded-2xl border border-line bg-paper p-8 shadow-[var(--shadow)] sm:p-10">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-teal text-on-navy"><Check className="h-6 w-6" /></span>
+        <p className="mt-5 font-serif text-2xl text-navy">{success}</p>
       </div>
     );
   }
 
-  const field = "mt-2 w-full rounded-xl border bg-bg px-4 py-3 text-base placeholder:text-muted/60 focus:border-brass-fill focus:outline-none";
-  const ring = (k: keyof Errors) => (errors[k] ? "border-danger" : "border-line");
+  const input = "mt-2 block w-full rounded-lg border bg-paper px-4 py-3 text-base text-ink placeholder:text-muted focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/25";
+  const ring = (k: Field) => (errors[k] ? "border-danger" : "border-[#8f8676]");
+  const err = (k: Field) =>
+    errors[k] ? (<p id={`${k}-err`} className="mt-1.5 text-sm text-danger">{errors[k]}</p>) : null;
+  const a11y = (k: Field) => ({ "aria-invalid": !!errors[k], "aria-describedby": errors[k] ? `${k}-err` : undefined });
+  const label = "text-[0.95rem] font-medium text-navy";
+  const req = <span className="text-muted"> (required)</span>;
 
   return (
-    <form onSubmit={onSubmit} noValidate className="rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow)] sm:p-9" aria-describedby="form-note">
+    <form onSubmit={onSubmit} noValidate className="relative rounded-2xl border border-line bg-paper p-5 shadow-[var(--shadow)] sm:p-8" aria-label="Book a conversation">
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
-          <label htmlFor="name" className="text-sm font-medium">Full name *</label>
-          <input id="name" name="name" autoComplete="name" className={`${field} ${ring("name")}`} aria-invalid={!!errors.name} aria-describedby={errors.name ? "name-err" : undefined} />
-          {errors.name && <p id="name-err" role="alert" className="mt-1.5 text-sm text-danger">{errors.name}</p>}
+          <label htmlFor="name" className={label}>Name{req}</label>
+          <input id="name" name="name" autoComplete="name" className={`${input} ${ring("name")}`} {...a11y("name")} />
+          {err("name")}
         </div>
         <div>
-          <label htmlFor="email" className="text-sm font-medium">Work email *</label>
-          <input id="email" name="email" type="email" autoComplete="email" className={`${field} ${ring("email")}`} aria-invalid={!!errors.email} aria-describedby={errors.email ? "email-err" : undefined} />
-          {errors.email && <p id="email-err" role="alert" className="mt-1.5 text-sm text-danger">{errors.email}</p>}
+          <label htmlFor="company" className={label}>Company</label>
+          <input id="company" name="company" autoComplete="organization" className={`${input} border-[#8f8676]`} />
         </div>
         <div>
-          <label htmlFor="company" className="text-sm font-medium">Company</label>
-          <input id="company" name="company" autoComplete="organization" className={`${field} border-line`} />
+          <label htmlFor="phone" className={label}>Phone{req}</label>
+          <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" className={`${input} ${ring("phone")}`} {...a11y("phone")} />
+          {err("phone")}
         </div>
         <div>
-          <label htmlFor="topic" className="text-sm font-medium">I am interested in</label>
-          <select id="topic" name="topic" defaultValue={topics[0]} className={`${field} border-line`}>
-            {topics.map((t) => (<option key={t}>{t}</option>))}
+          <label htmlFor="email" className={label}>Email{req}</label>
+          <input id="email" name="email" type="email" autoComplete="email" className={`${input} ${ring("email")}`} {...a11y("email")} />
+          {err("email")}
+        </div>
+        <div>
+          <label htmlFor="city" className={label}>City</label>
+          <input id="city" name="city" autoComplete="address-level2" className={`${input} border-[#8f8676]`} />
+        </div>
+        <div>
+          <label htmlFor="challenge" className={label}>Main challenge{req}</label>
+          <select id="challenge" name="challenge" defaultValue="" className={`${input} ${ring("challenge")} appearance-auto`} {...a11y("challenge")}>
+            <option value="" disabled>Choose one</option>
+            {challenges.map((c) => (<option key={c} value={c}>{c}</option>))}
           </select>
+          {err("challenge")}
         </div>
       </div>
       <div className="mt-5">
-        <label htmlFor="message" className="text-sm font-medium">How can we help? *</label>
-        <textarea id="message" name="message" rows={6} className={`${field} ${ring("message")}`} aria-invalid={!!errors.message} aria-describedby={errors.message ? "message-err" : undefined} />
-        {errors.message && <p id="message-err" role="alert" className="mt-1.5 text-sm text-danger">{errors.message}</p>}
+        <label htmlFor="message" className={label}>Message <span className="text-muted">(optional)</span></label>
+        <textarea id="message" name="message" rows={5} className={`${input} border-[#8f8676]`} />
       </div>
-      <div className="hidden" aria-hidden><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-        <p id="form-note" className="max-w-sm text-xs leading-relaxed text-muted">By sending this you agree to be contacted about your enquiry. We never share your details.</p>
-        <button type="submit" disabled={status === "sending"} className="group inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-semibold text-on-primary transition hover:opacity-90 disabled:opacity-60">
-          {status === "sending" ? "Sending…" : "Send message"} <Arrow className="h-4 w-4 transition group-hover:translate-x-1" />
-        </button>
+
+      {/* Spam trap, hidden from people and screen readers. */}
+      <div className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden>
+        <label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
       </div>
-      {status === "fail" && <p role="alert" className="mt-4 text-sm text-danger">Something went wrong. Please try again or email us directly.</p>}
+
+      <div className="mt-6">
+        <div className="flex items-start gap-3">
+          <input id="consent" name="consent" type="checkbox" value="yes" className="mt-1 h-5 w-5 shrink-0 accent-[#12706b]" {...a11y("consent")} />
+          <label htmlFor="consent" className="text-[0.95rem] leading-relaxed">
+            I agree that Reva Gracia may use these details to reply to my enquiry, as set out in the{" "}
+            <Link href="/privacy" className="text-teal underline underline-offset-2">Privacy Policy</Link>.
+          </label>
+        </div>
+        {err("consent")}
+      </div>
+
+      <button type="submit" disabled={status === "sending"} data-track="form-submit" className="group mt-7 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-navy px-7 py-3 font-medium text-on-navy transition-colors hover:bg-navy-2 disabled:opacity-60 sm:w-auto">
+        {status === "sending" ? "Sending…" : "Send"} <Arrow className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+      </button>
+      {status === "fail" && <p role="alert" className="mt-4 text-sm text-danger">Something went wrong. Please try again, or write to us directly.</p>}
+      <div aria-live="polite" className="sr-only">{Object.keys(errors).length ? "Please correct the highlighted fields." : ""}</div>
     </form>
   );
 }

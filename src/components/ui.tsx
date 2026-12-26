@@ -1,86 +1,63 @@
 import Link from "next/link";
-import type { ReactNode, ComponentProps } from "react";
+import type { ReactNode } from "react";
 import { Arrow } from "./icons";
+import { RiverRule } from "./river";
+import { bookingHref } from "@/config/site";
 
-export function Container({ className = "", children }: { className?: string; children: ReactNode }) {
-  return <div className={`mx-auto w-full max-w-7xl px-5 sm:px-8 ${className}`}>{children}</div>;
+export function Container({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`mx-auto w-full max-w-6xl px-5 sm:px-8 ${className}`}>{children}</div>;
 }
 
-export function Eyebrow({ children, className = "" }: { children: ReactNode; className?: string }) {
+type Variant = "primary" | "gold" | "outline" | "outline-light";
+const variants: Record<Variant, string> = {
+  primary: "bg-navy text-on-navy hover:bg-navy-2",
+  gold: "bg-gold text-navy hover:bg-[#d0ab62]",
+  outline: "border border-navy/30 text-navy hover:border-navy hover:bg-navy/5",
+  "outline-light": "border border-on-navy/40 text-on-navy hover:border-on-navy hover:bg-white/5",
+};
+
+export function Button({ href, children, variant = "primary", arrow = false, className = "", track }: { href: string; children: ReactNode; variant?: Variant; arrow?: boolean; className?: string; track?: string }) {
+  const cls = `group inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 py-3 text-[0.95rem] font-medium leading-tight transition-colors ${variants[variant]} ${className}`;
+  const inner = (
+    <>
+      {children}
+      {arrow && <Arrow className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />}
+    </>
+  );
+  if (/^https?:/.test(href)) return <a href={href} className={cls} data-track={track} target="_blank" rel="noopener noreferrer">{inner}</a>;
+  return <Link href={href} className={cls} data-track={track}>{inner}</Link>;
+}
+
+/** Small label above a heading. Teal on light, gold on navy (gold text is never used on light backgrounds). */
+export function Eyebrow({ children, light = false }: { children: ReactNode; light?: boolean }) {
   return (
-    <p className={`mb-4 inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-brass ${className}`}>
-      <span className="h-px w-8 bg-brass-fill" aria-hidden />
+    <p className={`flex items-center gap-3 text-sm font-medium tracking-wide ${light ? "text-gold" : "text-teal"}`}>
+      <span aria-hidden className="h-px w-8 bg-gold" />
       {children}
     </p>
   );
 }
 
-export function Heading({ eyebrow, title, lead, center = false }: { eyebrow?: string; title: ReactNode; lead?: ReactNode; center?: boolean }) {
+export function PageHeader({ eyebrow, title, intro }: { eyebrow?: string; title: string; intro?: string }) {
   return (
-    <div className={center ? "mx-auto max-w-3xl text-center" : "max-w-3xl"}>
-      {eyebrow && <Eyebrow className={center ? "justify-center" : ""}>{eyebrow}</Eyebrow>}
-      <h2 className="font-display text-3xl leading-[1.1] tracking-tight sm:text-4xl lg:text-5xl">{title}</h2>
-      {lead && <p className="mt-5 text-lg leading-relaxed text-muted">{lead}</p>}
-    </div>
-  );
-}
-
-type BtnProps = ComponentProps<typeof Link> & { variant?: "primary" | "secondary" | "ghost"; arrow?: boolean };
-export function Button({ variant = "primary", arrow = false, className = "", children, ...rest }: BtnProps) {
-  const styles = {
-    primary: "bg-primary text-on-primary hover:opacity-90",
-    secondary: "border border-line bg-surface text-ink hover:border-brass-fill",
-    ghost: "text-ink hover:text-brass",
-  }[variant];
-  return (
-    <Link
-      {...rest}
-      className={`group inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition ${styles} ${className}`}
-    >
-      {children}
-      {arrow && <Arrow className="h-4 w-4 transition group-hover:translate-x-1" />}
-    </Link>
-  );
-}
-
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow)] sm:p-8 ${className}`}>{children}</div>;
-}
-
-export function PageHero({ eyebrow, title, lead, children }: { eyebrow: string; title: ReactNode; lead?: ReactNode; children?: ReactNode }) {
-  return (
-    <section className="relative overflow-hidden border-b border-line">
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60rem_30rem_at_85%_-10%,color-mix(in_srgb,var(--brass-fill)_18%,transparent),transparent)]" />
-      <Container className="py-20 sm:py-28">
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h1 className="max-w-4xl font-display text-4xl leading-[1.05] tracking-tight sm:text-6xl">{title}</h1>
-        {lead && <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted">{lead}</p>}
-        {children}
+    <header className="relative overflow-hidden border-b border-line">
+      <Container className="relative py-14 sm:py-20">
+        {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+        <h1 className="mt-4 max-w-3xl text-[2.25rem] font-medium sm:text-5xl">{title}</h1>
+        {intro && <p className="mt-5 max-w-2xl text-lg text-muted">{intro}</p>}
       </Container>
-    </section>
+      <RiverRule className="absolute inset-x-0 bottom-0 h-10 w-full" />
+    </header>
   );
 }
 
-export function CtaBand() {
+export function ClosingBanner({ title, cta }: { title: string; cta: string }) {
   return (
-    <section className="py-20 sm:py-28">
-      <Container>
-        <div className="grain relative overflow-hidden rounded-3xl bg-primary px-6 py-14 text-on-primary sm:px-14 sm:py-20">
-          <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[1.4fr_1fr]">
-            <div>
-              <h2 className="font-display text-3xl leading-tight sm:text-5xl">Let&apos;s talk about what you are trying to build.</h2>
-              <p className="mt-4 max-w-xl text-base opacity-80 sm:text-lg">A 45-minute call with a partner. No deck, no obligation, and an honest view on whether we are the right fit.</p>
-            </div>
-            <div className="flex flex-wrap gap-3 lg:justify-end">
-              <Link href="/contact" className="group inline-flex items-center gap-2 rounded-full bg-on-primary px-7 py-3.5 text-sm font-semibold text-primary transition hover:opacity-90">
-                Book a consultation <Arrow className="h-4 w-4 transition group-hover:translate-x-1" />
-              </Link>
-              <Link href="/work" className="inline-flex items-center rounded-full border border-current/40 px-7 py-3.5 text-sm font-semibold transition hover:bg-white/10">
-                See our work
-              </Link>
-            </div>
-          </div>
-        </div>
+    <section className="on-navy relative overflow-hidden bg-navy text-on-navy" aria-labelledby="closing-title">
+      <RiverRule className="absolute inset-x-0 top-0 h-10 w-full opacity-70" light />
+      <Container className="relative flex flex-col items-start gap-7 py-16 sm:py-20 md:flex-row md:items-center md:justify-between">
+        <h2 id="closing-title" className="max-w-2xl text-3xl font-medium sm:text-4xl">{title}</h2>
+        <Button href={bookingHref} variant="gold" arrow className="shrink-0" track="cta-closing">{cta}</Button>
       </Container>
     </section>
   );

@@ -1,15 +1,13 @@
 import type { MetadataRoute } from "next";
-import { site } from "@/data/site";
-import { services } from "@/data/services";
-import { posts } from "@/data/posts";
+import { site } from "@/config/site";
+import { articles } from "@/content/articles";
 
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const fixed = ["", "/about", "/services", "/work", "/insights", "/contact", "/tools/roi-calculator", "/privacy", "/terms"];
+  const pages = ["", "/services", "/clients", "/about", "/insights", "/contact", "/privacy", "/terms"];
   return [
-    ...fixed.map((p) => ({ url: `${site.url}${p}`, changeFrequency: "monthly" as const, priority: p === "" ? 1 : 0.7 })),
-    ...services.map((s) => ({ url: `${site.url}/services/${s.slug}`, changeFrequency: "monthly" as const, priority: 0.8 })),
-    ...posts.map((p) => ({ url: `${site.url}/insights/${p.slug}`, lastModified: p.date, changeFrequency: "yearly" as const, priority: 0.6 })),
+    ...pages.map((p) => ({ url: `${site.url}${p || "/"}`, changeFrequency: "monthly" as const, priority: p === "" ? 1 : p === "/privacy" || p === "/terms" ? 0.3 : 0.8 })),
+    ...articles.map((a) => ({ url: `${site.url}/insights/${a.slug}`, lastModified: a.date, changeFrequency: "yearly" as const, priority: 0.6 })),
   ];
 }

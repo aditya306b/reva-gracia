@@ -1,40 +1,46 @@
 import type { Metadata } from "next";
-import { Container, PageHero } from "@/components/ui";
+import { Container, Eyebrow } from "@/components/ui";
 import { ContactForm } from "@/components/contact-form";
-import { Mail, Phone, Pin, Clock } from "@/components/icons";
-import { site } from "@/data/site";
+import { Ph } from "@/components/ph";
+import { Calendar, LinkedIn, Mail, Phone, Pin, WhatsApp } from "@/components/icons";
+import { contactPage as c } from "@/content/en";
+import { site, whatsappHref } from "@/config/site";
 
 export const metadata: Metadata = {
-  title: "Contact",
-  description: "Book a free 45-minute consultation with a Reva Gratias partner. Offices in Mumbai, Bengaluru and Dubai.",
+  title: "Contact: book a 30-minute conversation",
+  description: "Book a 30-minute conversation with Reva Gracia about winning customers, keeping them and growing your business with discipline. Bhopal and Indore.",
   alternates: { canonical: "/contact" },
 };
 
-export default function Contact() {
+export default function ContactPage() {
+  const row = "flex min-h-11 items-center gap-3 text-ink hover:text-teal";
   return (
-    <>
-      <PageHero eyebrow="Contact" title={<>Tell us what you are <span className="text-brass">working on</span>.</>} lead="Share a few details and a partner will reply within one working day. The first call is free." />
-      <section className="py-14 sm:py-20">
-        <Container className="grid gap-10 lg:grid-cols-[1.4fr_1fr]">
-          <ContactForm />
-          <aside className="grid content-start gap-5">
-            <div className="rounded-2xl border border-line bg-surface p-7 shadow-[var(--shadow)]">
-              <h2 className="font-display text-2xl">Direct lines</h2>
-              <ul className="mt-5 grid gap-4 text-sm">
-                <li className="flex gap-3"><Mail className="h-5 w-5 shrink-0 text-brass" /><a className="hover:text-brass" href={`mailto:${site.email}`}>{site.email}</a></li>
-                <li className="flex gap-3"><Phone className="h-5 w-5 shrink-0 text-brass" /><a className="hover:text-brass" href={`tel:${site.phone.replace(/\s/g, "")}`}>{site.phone}</a></li>
-                <li className="flex gap-3"><Clock className="h-5 w-5 shrink-0 text-brass" /><span>{site.hours}</span></li>
-              </ul>
-            </div>
-            {site.offices.map((o) => (
-              <div key={o.city} className="rounded-2xl border border-line bg-surface p-6">
-                <div className="flex items-center gap-3"><Pin className="h-5 w-5 text-brass" /><h3 className="font-display text-xl">{o.city}</h3><span className="text-xs text-muted">{o.role}</span></div>
-                <p className="mt-2 text-sm leading-relaxed text-muted">{o.address}</p>
-              </div>
-            ))}
-          </aside>
-        </Container>
-      </section>
-    </>
+    <section aria-labelledby="contact-title">
+      {/* Phones: intro, form, then direct details. Wide screens: intro and details left, form right. */}
+      <Container className="grid gap-10 py-12 sm:py-16 lg:grid-cols-[0.85fr_1.15fr] lg:grid-rows-[auto_1fr] lg:gap-x-14">
+        <div className="lg:col-start-1 lg:row-start-1">
+          <Eyebrow>Contact</Eyebrow>
+          <h1 id="contact-title" className="mt-4 text-[2.25rem] font-medium leading-tight sm:text-5xl">{c.title}</h1>
+          <p className="mt-5 text-lg text-muted">{c.intro}</p>
+          <div className="mt-8 flex items-start gap-3 rounded-2xl border border-line bg-sand/60 p-5">
+            <Calendar className="mt-0.5 h-6 w-6 shrink-0 text-teal" />
+            <p>The first step is a 30-minute conversation about where you want your business to be.</p>
+          </div>
+        </div>
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <ContactForm challenges={c.challenges} success={c.success} />
+        </div>
+        <div className="lg:col-start-1 lg:row-start-2">
+          <h2 className="font-sans text-base font-medium text-navy">{c.other}</h2>
+          <ul className="mt-3 grid">
+            <li><a href={`mailto:${site.email.value}`} className={row}><Mail className="h-5 w-5 shrink-0 text-teal" /><Ph label="Email address" placeholder={site.email.placeholder} value={site.email.value} /></a></li>
+            <li><a href={`tel:${site.phone.tel}`} className={row}><Phone className="h-5 w-5 shrink-0 text-teal" /><Ph label="Phone number" placeholder={site.phone.placeholder} value={site.phone.value} /></a></li>
+            <li><a href={whatsappHref()} target="_blank" rel="noopener noreferrer" className={row} data-track="whatsapp-contact"><WhatsApp className="h-5 w-5 shrink-0 text-teal" />Chat on WhatsApp</a></li>
+            <li><a href={site.linkedin.value} target="_blank" rel="noopener noreferrer" className={row}><LinkedIn className="h-5 w-5 shrink-0 text-teal" />LinkedIn</a></li>
+            <li className="flex min-h-11 items-center gap-3"><Pin className="h-5 w-5 shrink-0 text-teal" />{site.cities}</li>
+          </ul>
+        </div>
+      </Container>
+    </section>
   );
 }

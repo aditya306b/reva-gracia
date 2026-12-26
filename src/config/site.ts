@@ -1,0 +1,56 @@
+// THE ONE PLACE FOR BUSINESS DETAILS.
+// Every value marked `placeholder: true` is not yet supplied by Reva Gracia. The site shows it in
+// [square brackets] (the brief's own convention) until the real value is filled in here and the
+// flag is set to false. Nothing else in the code holds an email, phone, domain or link.
+
+type Detail = { value: string; placeholder: boolean };
+
+export const site = {
+  name: "Reva Gracia",
+  tagline: "Grace in growth.",
+  descriptor: "Advisory for founder-led and family businesses",
+  description:
+    "Reva Gracia helps founder and family-led businesses win customers, keep them and grow with discipline. Senior, practical growth advice from Bhopal and Indore.",
+  locale: "en-IN",
+  lang: "en",
+
+  // Address of the live site. On GitHub Pages the workflow sets NEXT_PUBLIC_SITE_URL.
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.revagracia.example",
+  domain: { value: "revagracia.example", placeholder: true } satisfies Detail,
+
+  email: { value: "hello@revagracia.example", placeholder: true } satisfies Detail,
+  // Shown as written; `tel` is the same number in international form without spaces.
+  phone: { value: "+91 00000 00000", tel: "+910000000000", placeholder: true },
+  // WhatsApp number in international form, digits only (used for https://wa.me/<number>).
+  whatsapp: { value: "910000000000", placeholder: true } satisfies Detail,
+  linkedin: { value: "https://www.linkedin.com/company/reva-gracia", placeholder: true } satisfies Detail,
+  // Online calendar (for example a Calendly or Zoho Bookings link). Until it exists,
+  // "Book a conversation" leads to the contact form.
+  bookingUrl: { value: "", placeholder: true } satisfies Detail,
+
+  cities: "Bhopal and Indore",
+
+  founder: {
+    name: "Dr. Himanshu Agrawal",
+    role: "Founder",
+    // Put the photograph in public/brand/ and set its path here, e.g. "/brand/founder.jpg".
+    photo: { value: "", placeholder: true } satisfies Detail,
+  },
+} as const;
+
+/** The booking link, or the contact form while no calendar link is set. */
+export const bookingHref = site.bookingUrl.value || "/contact";
+
+export const nav = [
+  { href: "/services", label: "What We Do" },
+  { href: "/clients", label: "Who We Serve" },
+  { href: "/about", label: "About" },
+  { href: "/insights", label: "Insights" },
+  { href: "/contact", label: "Contact" },
+] as const;
+
+/** Prefix for files in public/ (the site lives under /reva-gratias on GitHub Pages). */
+export const asset = (path: string) => `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${path}`;
+
+export const whatsappHref = (text = "Hello Reva Gracia, I would like to book a 30-minute conversation.") =>
+  `https://wa.me/${site.whatsapp.value}?text=${encodeURIComponent(text)}`;
