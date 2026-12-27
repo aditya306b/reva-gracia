@@ -20,9 +20,9 @@ export const site = {
 
   email: { value: "hello@revagracia.example", placeholder: true } satisfies Detail,
   // Shown as written; `tel` is the same number in international form without spaces.
-  phone: { value: "+91 00000 00000", tel: "+910000000000", placeholder: true },
+  phone: { value: "+91 91115 59755", tel: "+919111559755", placeholder: false },
   // WhatsApp number in international form, digits only (used for https://wa.me/<number>).
-  whatsapp: { value: "910000000000", placeholder: true } satisfies Detail,
+  whatsapp: { value: "919111559755", placeholder: false } satisfies Detail,
   linkedin: { value: "https://www.linkedin.com/company/reva-gracia", placeholder: true } satisfies Detail,
   // Online calendar (for example a Calendly or Zoho Bookings link). Until it exists,
   // "Book a conversation" leads to the contact form.
