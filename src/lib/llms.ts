@@ -3,7 +3,8 @@
 // Both are built from the same content files as the pages, so they never drift apart.
 import { site } from "@/config/site";
 import { aboutPage, clientsPage, contactPage, faqPage, home, services, servicesPage } from "@/content/en";
-import { articles, formatDate } from "@/content/articles";
+import { formatDate } from "@/content/articles";
+import { articles } from "@/content/all-articles";
 import { pageUrl } from "@/lib/seo";
 
 const contactLines = () =>

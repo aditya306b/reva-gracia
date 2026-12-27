@@ -1,5 +1,5 @@
 // The three launch articles, word for word from "Reva Gracia: Launch Articles" (26 December 2026).
-// To publish a new article, add an entry to the top of this list.
+// New articles are Markdown files in content/articles (see BLOG_GUIDE.md); they are merged in src/content/all-articles.ts.
 
 export type Block =
   | { t: "p"; v: string }
@@ -16,7 +16,7 @@ export type Article = {
   body: Block[];
 };
 
-export const articles: Article[] = [
+export const launchArticles: Article[] = [
   {
     slug: "why-customers-try-but-do-not-return",
     title: "Why customers try but do not return",
@@ -102,7 +102,6 @@ export const articles: Article[] = [
   },
 ];
 
-export const getArticle = (slug: string) => articles.find((a) => a.slug === slug);
 
 export const formatDate = (iso: string) =>
   new Date(`${iso}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });

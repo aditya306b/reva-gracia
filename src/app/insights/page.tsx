@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ClosingBanner, Container, PageHeader } from "@/components/ui";
 import { ArticleCard } from "@/components/cards";
-import { articles } from "@/content/articles";
+import { articles } from "@/content/all-articles";
 import { home } from "@/content/en";
 import { JsonLd } from "@/components/json-ld";
 import { crumbsFor, pageMeta } from "@/lib/seo";
