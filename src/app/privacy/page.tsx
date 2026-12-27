@@ -4,17 +4,21 @@ import { Container, PageHeader } from "@/components/ui";
 import { DraftNote } from "@/components/draft-note";
 import { Ph } from "@/components/ph";
 import { site } from "@/config/site";
+import { JsonLd } from "@/components/json-ld";
+import { crumbsFor, pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+
+export const metadata: Metadata = pageMeta({
   title: "Privacy Policy",
   description: "How Reva Gracia collects, uses and protects the personal details you share through this website, in plain language.",
-  alternates: { canonical: "/privacy" },
-};
+  path: "/privacy",
+});
 
 export default function Privacy() {
   const email = <Ph label="Email address" placeholder={site.email.placeholder} value={site.email.value} />;
   return (
     <>
+      <JsonLd data={crumbsFor("/privacy")} />
       <PageHeader eyebrow="Legal" title="Privacy Policy" intro="How we handle the details you share with us." />
       <Container className="legal max-w-3xl py-12 sm:py-16">
         <DraftNote />

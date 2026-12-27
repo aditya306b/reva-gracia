@@ -7,6 +7,8 @@ import { Arrow, Clock } from "@/components/icons";
 import { articles, formatDate, getArticle } from "@/content/articles";
 import { bookingHref, site } from "@/config/site";
 import { home } from "@/content/en";
+import { JsonLd } from "@/components/json-ld";
+import { blogPosting, breadcrumbs, ogImageUrl, pageMeta } from "@/lib/seo";
 
 export const dynamicParams = false;
 
@@ -17,30 +19,17 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/insights/[slug]">): Promise<Metadata> {
   const a = getArticle((await params).slug);
   if (!a) return {};
-  return {
-    title: a.title,
-    description: a.summary,
-    alternates: { canonical: `/insights/${a.slug}` },
-    openGraph: { type: "article", title: a.title, description: a.summary, publishedTime: a.date },
-  };
+  return pageMeta({ title: a.title, description: a.summary, path: `/insights/${a.slug}`, article: a });
 }
 
 export default async function ArticlePage({ params }: PageProps<"/insights/[slug]">) {
   const a = getArticle((await params).slug);
   if (!a) notFound();
   const others = articles.filter((x) => x.slug !== a.slug);
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: a.title,
-    description: a.summary,
-    datePublished: a.date,
-    author: { "@type": "Organization", name: site.name },
-    publisher: { "@type": "Organization", name: site.name },
-  };
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <JsonLd data={blogPosting(a, ogImageUrl)} />
+      <JsonLd data={breadcrumbs([{ name: "Insights", path: "/insights" }, { name: a.title, path: `/insights/${a.slug}` }])} />
       <article>
         <header className="border-b border-line">
           <Container className="max-w-3xl py-12 sm:py-16">

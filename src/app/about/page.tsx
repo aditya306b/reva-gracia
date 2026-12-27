@@ -3,19 +3,23 @@ import { ClosingBanner, Container, Eyebrow, PageHeader } from "@/components/ui";
 import { FounderPhoto } from "@/components/founder-photo";
 import { aboutPage as c, home } from "@/content/en";
 import { site } from "@/config/site";
+import { JsonLd } from "@/components/json-ld";
+import { crumbsFor, pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "About Reva Gracia and founder Dr. Himanshu Agrawal",
-  description: "Why Reva Gracia exists, what the name means, and the experience of founder Dr. Himanshu Agrawal in subscription services, digital payments research and growth.",
-  alternates: { canonical: "/about" },
-};
+
+export const metadata: Metadata = pageMeta({
+  title: "About Reva Gracia and Founder Dr. Himanshu Agrawal",
+  description: "Why Reva Gracia exists, what the name means, and the experience of founder Dr. Himanshu Agrawal (MBA, PhD) in subscription services, digital payments research and customer retention.",
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (
     <>
-      <PageHeader eyebrow={c.belief.eyebrow} title={c.belief.text} />
+      <JsonLd data={crumbsFor("/about")} />
+      <PageHeader eyebrow={c.belief.eyebrow} title={c.belief.text} updated={site.updated} />
 
-      <section aria-labelledby="founder-title">
+      <section id="founder" className="scroll-mt-28" aria-labelledby="founder-title">
         <Container className="grid gap-10 py-14 sm:py-20 md:grid-cols-[minmax(0,320px)_1fr] md:gap-14">
           <FounderPhoto className="aspect-[4/5] w-full max-w-[320px]" />
           <div>

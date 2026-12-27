@@ -2,18 +2,22 @@ import type { Metadata } from "next";
 import { Button, ClosingBanner, Container, PageHeader } from "@/components/ui";
 import { Reveal } from "@/components/reveal";
 import { clientsPage as c, home } from "@/content/en";
-import { bookingHref } from "@/config/site";
+import { bookingHref, site } from "@/config/site";
+import { JsonLd } from "@/components/json-ld";
+import { crumbsFor, pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Who We Serve: family, founder-led and subscription businesses",
-  description: "Reva Gracia works with family businesses, founder-led companies, digital and subscription businesses, and consumer, education and healthcare businesses in Bhopal, Indore and across India.",
-  alternates: { canonical: "/clients" },
-};
+
+export const metadata: Metadata = pageMeta({
+  title: "Who We Serve: Family Business and Founder-led Growth Consulting",
+  description: "Reva Gracia works with family businesses, founder-led companies, SMEs, digital and subscription businesses, and consumer, education and healthcare businesses in Bhopal, Indore and across India.",
+  path: "/clients",
+});
 
 export default function ClientsPage() {
   return (
     <>
-      <PageHeader eyebrow={c.title} title={c.intro} />
+      <JsonLd data={crumbsFor("/clients")} />
+      <PageHeader eyebrow={c.title} title={c.intro} intro={c.lead} updated={site.updated} />
       <section aria-label="Businesses we serve">
         <Container className="py-14 sm:py-20">
           <ul className="grid gap-5 md:grid-cols-2">

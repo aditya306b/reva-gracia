@@ -5,17 +5,21 @@ import { Ph } from "@/components/ph";
 import { Calendar, LinkedIn, Mail, Phone, Pin, WhatsApp } from "@/components/icons";
 import { contactPage as c } from "@/content/en";
 import { site, whatsappHref } from "@/config/site";
+import { JsonLd } from "@/components/json-ld";
+import { crumbsFor, pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Contact: book a 30-minute conversation",
-  description: "Book a 30-minute conversation with Reva Gracia about winning customers, keeping them and growing your business with discipline. Bhopal and Indore.",
-  alternates: { canonical: "/contact" },
-};
+
+export const metadata: Metadata = pageMeta({
+  title: "Contact: Book a 30-minute Conversation (Bhopal and Indore)",
+  description: `Book a 30-minute conversation with Reva Gracia, growth consultants for founder and family-led businesses in Bhopal, Indore and across India. Call or WhatsApp ${site.phone.value}.`,
+  path: "/contact",
+});
 
 export default function ContactPage() {
   const row = "flex min-h-11 items-center gap-3 text-ink hover:text-teal";
   return (
     <section aria-labelledby="contact-title">
+      <JsonLd data={crumbsFor("/contact")} />
       {/* Phones: intro, form, then direct details. Wide screens: intro and details left, form right. */}
       <Container className="grid gap-10 py-12 sm:py-16 lg:grid-cols-[0.85fr_1.15fr] lg:grid-rows-[auto_1fr] lg:gap-x-14">
         <div className="lg:col-start-1 lg:row-start-1">

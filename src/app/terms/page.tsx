@@ -4,16 +4,20 @@ import { Container, PageHeader } from "@/components/ui";
 import { DraftNote } from "@/components/draft-note";
 import { Ph } from "@/components/ph";
 import { site } from "@/config/site";
+import { JsonLd } from "@/components/json-ld";
+import { crumbsFor, pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+
+export const metadata: Metadata = pageMeta({
   title: "Terms of Use",
   description: "The terms for using the Reva Gracia website, in plain language.",
-  alternates: { canonical: "/terms" },
-};
+  path: "/terms",
+});
 
 export default function Terms() {
   return (
     <>
+      <JsonLd data={crumbsFor("/terms")} />
       <PageHeader eyebrow="Legal" title="Terms of Use" intro="The simple rules for using this website." />
       <Container className="legal max-w-3xl py-12 sm:py-16">
         <DraftNote />

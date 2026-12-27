@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Arrow } from "./icons";
 import { RiverRule } from "./river";
 import { bookingHref } from "@/config/site";
+import { formatDate } from "@/content/articles";
 
 export function Container({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`mx-auto w-full max-w-6xl px-5 sm:px-8 ${className}`}>{children}</div>;
@@ -38,13 +39,14 @@ export function Eyebrow({ children, light = false }: { children: ReactNode; ligh
   );
 }
 
-export function PageHeader({ eyebrow, title, intro }: { eyebrow?: string; title: string; intro?: string }) {
+export function PageHeader({ eyebrow, title, intro, updated }: { eyebrow?: string; title: string; intro?: string; updated?: string }) {
   return (
     <header className="relative overflow-hidden border-b border-line">
       <Container className="relative py-14 sm:py-20">
         {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
         <h1 className="mt-4 max-w-3xl text-[2.25rem] font-medium sm:text-5xl">{title}</h1>
         {intro && <p className="mt-5 max-w-2xl text-lg text-muted">{intro}</p>}
+        {updated && <p className="mt-5 text-sm text-muted">Last updated <time dateTime={updated}>{formatDate(updated)}</time></p>}
       </Container>
       <RiverRule className="absolute inset-x-0 bottom-0 h-10 w-full" />
     </header>

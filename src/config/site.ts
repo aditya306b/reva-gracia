@@ -12,11 +12,14 @@ export const site = {
   description:
     "Reva Gracia helps founder and family-led businesses win customers, keep them and grow with discipline. Senior, practical growth advice from Bhopal and Indore.",
   locale: "en-IN",
-  lang: "en",
 
-  // Address of the live site. On GitHub Pages the workflow sets NEXT_PUBLIC_SITE_URL.
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.revagracia.example",
+  // Address of the live site, used for canonical links, the sitemap and structured data.
+  // On GitHub Pages the workflow sets NEXT_PUBLIC_SITE_URL. Once the domain is real, set it here
+  // (placeholder: false) and in the workflow; a placeholder domain is never published.
+  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3200").replace(/\/$/, ""),
   domain: { value: "revagracia.example", placeholder: true } satisfies Detail,
+  // Date the site's pages were last revised (shown as "Last updated" and used in the sitemap).
+  updated: "2026-12-27",
 
   email: { value: "hello@revagracia.example", placeholder: true } satisfies Detail,
   // Shown as written; `tel` is the same number in international form without spaces.
@@ -29,6 +32,7 @@ export const site = {
   bookingUrl: { value: "", placeholder: true } satisfies Detail,
 
   cities: "Bhopal and Indore",
+  region: "Madhya Pradesh",
 
   founder: {
     name: "Dr. Himanshu Agrawal",

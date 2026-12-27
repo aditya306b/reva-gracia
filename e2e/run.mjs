@@ -21,7 +21,7 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
 const articles = ["why-customers-try-but-do-not-return", "what-builds-trust-in-a-digital-service", "what-subscription-businesses-teach-about-retention"];
-const pages = ["/", "/services", "/clients", "/about", "/insights", ...articles.map((a) => `/insights/${a}`), "/contact", "/privacy", "/terms"];
+const pages = ["/", "/services", "/clients", "/about", "/faq", "/insights", ...articles.map((a) => `/insights/${a}`), "/contact", "/privacy", "/terms"];
 const url = (p) => BASE + (STATIC && p !== "/" ? `${p}/` : p);
 const viewports = {
   phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
@@ -71,6 +71,57 @@ const shot = async (page, name) => {
   results.shots.push(f);
 };
 
+// Search metadata and schema.org data of one page. Required fields follow schema.org and Google's
+// structured data documentation for each type; placeholder values must never appear.
+const canonicals = new Map();
+const ldRequired = {
+  ProfessionalService: ["@id", "name", "url", "telephone", "areaServed", "address", "founder"],
+  Person: ["@id", "name", "jobTitle", "worksFor"],
+  WebSite: ["@id", "name", "url", "inLanguage", "publisher"],
+  BreadcrumbList: ["itemListElement"],
+  BlogPosting: ["headline", "datePublished", "dateModified", "author", "publisher", "image", "mainEntityOfPage"],
+  FAQPage: ["mainEntity"],
+};
+async function checkSeo(page, p) {
+  const where = `${p} [seo]`;
+  const m = await page.evaluate(() => ({
+    canonical: document.querySelector('link[rel="canonical"]')?.href ?? "",
+    hreflang: [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map((l) => l.getAttribute("hreflang")),
+    og: Object.fromEntries([...document.querySelectorAll('meta[property^="og:"]')].map((e) => [e.getAttribute("property"), e.content])),
+    tw: Object.fromEntries([...document.querySelectorAll('meta[name^="twitter:"]')].map((e) => [e.getAttribute("name"), e.content])),
+    ld: [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent),
+    h2: document.querySelectorAll("main h2").length,
+  }));
+  check(/^https?:\/\//.test(m.canonical), where, `canonical "${m.canonical}"`);
+  check(!canonicals.has(m.canonical), where, `canonical shared with ${canonicals.get(m.canonical)}`);
+  canonicals.set(m.canonical, p);
+  check(m.hreflang.includes("en-IN") && m.hreflang.includes("x-default"), where, `hreflang ${m.hreflang}`);
+  check(m.og["og:title"] && m.og["og:description"] && m.og["og:url"].replace(/\/$/, "") === m.canonical.replace(/\/$/, "") && m.og["og:locale"] === "en_IN", where, `og tags ${JSON.stringify(m.og)}`);
+  check(/\/og\.png$/.test(m.og["og:image"] ?? "") && /\/og\.png$/.test(m.tw["twitter:image"] ?? ""), where, `social image ${m.og["og:image"]} / ${m.tw["twitter:image"]}`);
+  check(m.tw["twitter:card"] === "summary_large_image", where, "twitter card");
+  const types = [];
+  for (const raw of m.ld) {
+    let data;
+    try { data = JSON.parse(raw); } catch (e) { fail(where, `JSON-LD does not parse: ${e.message}`); continue; }
+    check(data["@context"] === "https://schema.org", where, "JSON-LD @context");
+    check(!/\.example|\[[A-Z][a-z]+ [a-z]+\]|undefined|null/.test(raw), where, `placeholder or empty value in JSON-LD: ${raw.slice(0, 200)}`);
+    for (const node of data["@graph"] ?? [data]) {
+      const t = node["@type"];
+      types.push(t);
+      for (const f of ldRequired[t] ?? []) check(node[f] !== undefined && node[f] !== "" && !(Array.isArray(node[f]) && !node[f].length), where, `${t} missing ${f}`);
+      if (t === "BreadcrumbList") node.itemListElement.forEach((it, i) => check(it.position === i + 1 && it.name && /^https?:\/\//.test(it.item), where, `breadcrumb ${i}`));
+      if (t === "FAQPage") node.mainEntity.forEach((q) => check(q["@type"] === "Question" && q.name?.endsWith("?") && q.acceptedAnswer?.text?.length > 40, where, `FAQ item ${q.name}`));
+      if (t === "BlogPosting") check(node.datePublished.startsWith("2026-12-26") && node.author?.name === "Reva Gracia", where, "BlogPosting date/author");
+    }
+  }
+  for (const t of ["ProfessionalService", "Person", "WebSite"]) check(types.includes(t), where, `no ${t} JSON-LD`);
+  if (p !== "/") check(types.includes("BreadcrumbList"), where, "no BreadcrumbList");
+  if (p.startsWith("/insights/")) check(types.includes("BlogPosting"), where, "no BlogPosting");
+  if (p === "/faq") check(types.includes("FAQPage") && m.h2 >= 8, where, `FAQPage missing or only ${m.h2} questions`);
+  results.ld ??= {};
+  results.ld[p] = types;
+}
+
 const titles = new Map();
 const descriptions = new Map();
 const internalLinks = new Set();
@@ -106,8 +157,9 @@ for (const [vp, opts] of Object.entries(viewports)) {
       titles.set(p, info.title);
       descriptions.set(p, info.desc);
       results.placeholders[p] = [...new Set(info.placeholders)];
+      await checkSeo(page, p);
     }
-    check(info.lang === "en", where, `lang="${info.lang}"`);
+    check(info.lang === "en-IN", where, `lang="${info.lang}"`);
     check(info.h1 === 1, where, `${info.h1} h1 elements`);
     check(!BANNED.test(info.text) && !BANNED_CS.test(info.text), where, `banned text: ${info.text.match(BANNED)?.[0] ?? info.text.match(BANNED_CS)?.[0]}`);
     check(/Reva Gracia/.test(info.text), where, "brand name missing");
@@ -180,13 +232,29 @@ check(new Set(descriptions.values()).size === descriptions.size && [...descripti
       check(await page.locator(u.hash).count(), "link", `anchor ${u.hash} missing on ${u.pathname}`);
     }
   }
-  for (const f of ["/sitemap.xml", "/robots.txt", "/opengraph-image", "/icon.png"]) {
+  for (const f of ["/sitemap.xml", "/robots.txt", "/og.png", "/icon.png", "/llms.txt", "/llms-full.txt"]) {
     const r = await page.request.get(BASE + f);
     check(r.status() === 200, f, `status ${r.status()}`);
+    const type = r.headers()["content-type"] ?? "";
     if (f === "/sitemap.xml") {
       const xml = await r.text();
-      for (const p of pages) check(xml.includes(`${p === "/" ? "" : p}</loc>`) || p === "/", f, `missing ${p}`);
+      for (const p of pages) check(xml.includes(`${p === "/" ? "" : p}${STATIC && p !== "/" ? "/" : ""}</loc>`) || p === "/", f, `missing ${p}`);
       check(!/Gratias|work|tools/.test(xml.replace(/reva-gratias/g, "")), f, "old pages listed");
+      check((xml.match(/<lastmod>/g) ?? []).length === (xml.match(/<loc>/g) ?? []).length, f, "a URL without lastmod");
+      check(!/\.example/.test(xml), f, "placeholder domain in sitemap");
+    }
+    if (f === "/robots.txt") {
+      const txt = await r.text();
+      for (const bot of ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "ClaudeBot", "Google-Extended", "Bingbot"]) check(txt.includes(`User-Agent: ${bot}`), f, `${bot} not listed`);
+      check(/Sitemap: https?:\/\/\S+\/sitemap\.xml/.test(txt) && !/Disallow: \/\s*$/m.test(txt), f, "sitemap line or blanket disallow");
+    }
+    if (f === "/og.png") check(type.startsWith("image/png"), f, `content-type ${type}`);
+    if (f.startsWith("/llms")) {
+      const txt = await r.text();
+      check(type.startsWith("text/plain") && txt.startsWith("# Reva Gracia\n\n> "), f, `type ${type} or heading`);
+      check(!/\.example|\[|undefined/.test(txt.replace(/\[[^\]]+\]\(http/g, "")), f, "placeholder in llms text");
+      check(txt.includes("+91 91115 59755") && txt.includes("Fractional CMO") && txt.includes("Bhopal"), f, "key facts missing");
+      if (f === "/llms-full.txt") check(txt.includes("What is a fractional CMO?") && txt.includes("Which early behaviour is most common among those who stay?"), f, "FAQ or article text missing");
     }
   }
   // 404

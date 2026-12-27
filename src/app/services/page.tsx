@@ -2,20 +2,27 @@ import type { Metadata } from "next";
 import { ClosingBanner, Container, PageHeader } from "@/components/ui";
 import { ServiceCard } from "@/components/cards";
 import { Reveal } from "@/components/reveal";
+import Link from "next/link";
+import { Arrow } from "@/components/icons";
+import { site } from "@/config/site";
 import { home, services, servicesPage as c } from "@/content/en";
+import { JsonLd } from "@/components/json-ld";
+import { crumbsFor, pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "What We Do: Growth Diagnostic, Fractional CMO, Retention",
-  description: "Growth Diagnostic, Fractional CMO and Retention and Loyalty programmes for founder and family-led businesses, plus business reviews, KPIs and founder mentoring.",
-  alternates: { canonical: "/services" },
-};
+
+export const metadata: Metadata = pageMeta({
+  title: "Growth Diagnostic, Fractional CMO and Retention Services",
+  description: "Growth consulting services for founder and family-led businesses in Bhopal, Indore and across India: a 4-week Growth Diagnostic, Fractional CMO leadership, Retention and Loyalty programmes, KPIs and founder mentoring.",
+  path: "/services",
+});
 
 export default function ServicesPage() {
   const core = services.filter((s) => s.prominent);
   const supporting = services.filter((s) => !s.prominent);
   return (
     <>
-      <PageHeader eyebrow={c.title} title={c.intro} />
+      <JsonLd data={crumbsFor("/services")} />
+      <PageHeader eyebrow={c.title} title={c.intro} intro={c.lead} updated={site.updated} />
 
       <section aria-labelledby="core-title">
         <Container className="py-14 sm:py-20">
@@ -38,6 +45,9 @@ export default function ServicesPage() {
             ))}
           </ul>
           <p className="mt-10 max-w-2xl border-l-2 border-gold pl-4 text-muted">{c.feesNote}</p>
+          <Link href="/faq" className="mt-6 inline-flex min-h-11 items-center gap-2 font-medium text-teal hover:text-navy">
+            {c.faqLink} <Arrow className="h-4 w-4" />
+          </Link>
         </Container>
       </section>
 

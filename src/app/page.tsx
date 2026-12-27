@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { homeSeo, pageMeta } from "@/lib/seo";
 import { Button, ClosingBanner, Container, Eyebrow } from "@/components/ui";
 import { HeroRiver } from "@/components/river";
 import { FrameworkLoop } from "@/components/framework";
@@ -8,6 +10,8 @@ import { Reveal } from "@/components/reveal";
 import { Arrow } from "@/components/icons";
 import { aboutPage, home, services } from "@/content/en";
 import { bookingHref, site } from "@/config/site";
+
+export const metadata: Metadata = pageMeta({ ...homeSeo, path: "/", absoluteTitle: true });
 
 export default function Home() {
   const core = services.filter((s) => s.prominent);
@@ -72,6 +76,7 @@ export default function Home() {
             <div>
               <Eyebrow>{home.services.eyebrow}</Eyebrow>
               <h2 id="services-title" className="mt-4 max-w-2xl text-3xl font-medium sm:text-4xl">{home.services.title}</h2>
+              <p className="mt-5 max-w-2xl text-lg text-muted">{home.services.lead}</p>
             </div>
             <Link href="/services" className="inline-flex min-h-11 items-center gap-2 font-medium text-teal hover:text-navy">
               {home.services.more} <Arrow className="h-4 w-4" />

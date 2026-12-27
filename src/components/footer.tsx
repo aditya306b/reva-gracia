@@ -25,6 +25,7 @@ export function Footer() {
           <ul className="mt-3 grid">
             <li><Link href="/" className={link}>Home</Link></li>
             {nav.map((n) => (<li key={n.href}><Link href={n.href} className={link}>{n.label}</Link></li>))}
+            <li><Link href="/faq" className={link}>Questions (FAQ)</Link></li>
           </ul>
         </nav>
 
