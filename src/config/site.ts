@@ -26,7 +26,8 @@ export const site = {
   phone: { value: "+91 91115 59755", tel: "+919111559755", placeholder: false },
   // WhatsApp number in international form, digits only (used for https://wa.me/<number>).
   whatsapp: { value: "919111559755", placeholder: false } satisfies Detail,
-  linkedin: { value: "https://www.linkedin.com/company/reva-gracia", placeholder: true } satisfies Detail,
+  // Dr. Himanshu Agrawal's own profile (given by Adi on 1 Jan 2027, tracking parameters removed); swap for a company page later if one is made.
+  linkedin: { value: "https://www.linkedin.com/in/drhimanshuagrawal", placeholder: false } satisfies Detail,
   // Online calendar (for example a Calendly or Zoho Bookings link). Until it exists,
   // "Book a conversation" leads to the contact form.
   bookingUrl: { value: "", placeholder: true } satisfies Detail,

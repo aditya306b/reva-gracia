@@ -71,7 +71,7 @@ const ids = {
 const when = (cond: boolean, value: object) => (cond ? value : {});
 const city = (name: string) => ({ "@type": "City", name, containedInPlace: { "@type": "State", name: site.region } });
 
-/** Organisation, founder and website: the same graph on every page. */
+/** Organisation, founder and website: the same graph on every page. The LinkedIn profile is the founder's own, so it goes on the Person. */
 export function siteGraph() {
   const sameAs = site.linkedin.placeholder ? [] : [site.linkedin.value];
   return {
@@ -109,7 +109,6 @@ export function siteGraph() {
             itemOffered: { "@type": "Service", name: s.name, description: s.copy, url: `${pageUrl("/services")}#${s.id}`, provider: { "@id": ids.org }, areaServed: "IN" },
           })),
         },
-        ...when(sameAs.length > 0, { sameAs }),
       },
       {
         "@type": "Person",
@@ -128,6 +127,7 @@ export function siteGraph() {
         ],
         knowsAbout: ["Consumer adoption of digital payments", "Subscription services", "Customer acquisition", "Customer retention", "Telecom", "Digital content", "Music industry", "Financial services", "Business plans and financial models"],
         ...when(!site.founder.photo.placeholder, { image: fileUrl(site.founder.photo.value) }),
+        ...when(sameAs.length > 0, { sameAs }),
       },
       {
         "@type": "WebSite",
