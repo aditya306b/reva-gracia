@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="same-origin" />
+    <title>Reva Gracia · Articles</title>
+    <script>
+      // The editor's settings file sits next to this page. Work it out from the address, so the same
+      // page works at /reva-gratias/admin/ on GitHub Pages, at /admin on a real domain and at /admin
+      // on the local server (which has no trailing slash).
+      (function () {
+        var base = location.pathname.replace(/\/index\.html$/, "").replace(/\/$/, "");
+        var link = document.createElement("link");
+        link.rel = "cms-config-url";
+        link.type = "application/yaml";
+        link.href = base + "/config.yml";
+        document.head.appendChild(link);
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>The article editor needs JavaScript. Please turn it on, or use a current version of Chrome, Edge, Safari or Firefox.</noscript>
+    <!-- Sveltia CMS, pinned to a tested version. To upgrade, change the version and the integrity hash together (see CMS_SETUP.md). -->
+    <script
+      src="https://unpkg.com/@sveltia/cms@5.28.1/dist/sveltia-cms.js"
+      integrity="sha384-RLtcd9CqELpEsRjFSfjeuFep8Mqe8LEdjKlOHtoCQlBs0iL1O0yRcpFzwIOsu3qW"
+      crossorigin="anonymous"
+    ></script>
+  </body>
+</html>

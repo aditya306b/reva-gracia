@@ -1,0 +1,17 @@
+# Cloudflare Worker: GitHub login helper for the article editor. Steps: ../CMS_SETUP.md
+# Deploy from this folder with:  pnpm dlx wrangler deploy
+name = "reva-gracia-cms-auth"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# Sites allowed to receive a login token (scheme + host, no path). Add the real domain when it exists,
+# e.g. "https://aditya306b.github.io,https://revagracia.in"
+ALLOWED_ORIGINS = "https://aditya306b.github.io"
+# "public_repo" is enough while the repository is public; use "repo" if it becomes private.
+GITHUB_SCOPE = "public_repo"
+
+# Secrets are NOT written here. Set them once with:
+#   pnpm dlx wrangler secret put GITHUB_CLIENT_ID
+#   pnpm dlx wrangler secret put GITHUB_CLIENT_SECRET

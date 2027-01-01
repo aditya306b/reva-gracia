@@ -5,6 +5,7 @@ import { site } from "@/config/site";
 import { aboutPage, clientsPage, contactPage, faqPage, home, services, servicesPage } from "@/content/en";
 import { formatDate } from "@/content/articles";
 import { articles } from "@/content/all-articles";
+import { blockLines } from "@/lib/markdown";
 import { pageUrl } from "@/lib/seo";
 
 const contactLines = () =>
@@ -92,9 +93,10 @@ export function llmsFullTxt() {
   for (const a of articles) {
     p(`### ${a.title}`, `${pageUrl(`/insights/${a.slug}`)} | Published ${formatDate(a.date)} | ${a.minutes} min read`, a.summary);
     for (const b of a.body) {
-      if (b.t === "h2") p(`#### ${b.v}`);
-      else if (b.t === "ul") p(...b.v.map((li) => `- ${li}`));
-      else p(b.v);
+      const lines = blockLines(b);
+      if (!lines.length) continue;
+      if (b.t === "h2" || b.t === "h3") p(`#### ${lines[0]}`);
+      else p(...lines);
     }
   }
 

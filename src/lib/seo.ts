@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { asset, site } from "@/config/site";
 import { faqPage, services } from "@/content/en";
 import type { Article } from "@/content/articles";
+import { blockTexts } from "@/lib/markdown";
 
 const slash = process.env.NEXT_PUBLIC_TRAILING_SLASH === "1";
 
@@ -156,7 +157,7 @@ export const crumbsFor = (path: string) => breadcrumbs([{ name: sitePages.find((
 export function blogPosting(a: Article, ogImage: string) {
   const url = pageUrl(`/insights/${a.slug}`);
   const at = `${a.date}T00:00:00+05:30`;
-  const words = a.body.flatMap((b) => (Array.isArray(b.v) ? b.v : [b.v])).join(" ").split(/\s+/).length;
+  const words = a.body.flatMap(blockTexts).join(" ").split(/\s+/).length;
   const org = { "@type": "Organization", "@id": ids.org, name: site.name, url: pageUrl("/") };
   return {
     "@context": "https://schema.org",

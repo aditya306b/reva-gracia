@@ -1,76 +1,60 @@
-// Server-only: merges the launch articles with Markdown posts from content/articles/*.md.
-// Newest first. See BLOG_GUIDE.md for how to add a post.
+// Server-only: reads every article from content/articles/*.md (written in the editor at /admin or by
+// hand, see CLIENT_GUIDE.md and BLOG_GUIDE.md). Newest first; articles of the same date follow their
+// optional `order` (lower first, default 0). `draft: true` keeps an article off the site.
 import fs from "node:fs";
 import path from "node:path";
-import { launchArticles, type Article, type Block } from "./articles";
+import { parse } from "yaml";
+import { toBlocks } from "@/lib/markdown";
+import type { Article } from "./articles";
 
 const dir = path.join(process.cwd(), "content", "articles");
 
-function parseBody(md: string): Block[] {
-  const blocks: Block[] = [];
-  let para: string[] = [];
-  let list: string[] = [];
-  const flushPara = () => {
-    if (para.length) blocks.push({ t: "p", v: para.join(" ") });
-    para = [];
-  };
-  const flushList = () => {
-    if (list.length) blocks.push({ t: "ul", v: list });
-    list = [];
-  };
-  for (const raw of md.split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line) {
-      flushPara();
-      flushList();
-    } else if (line.startsWith("## ")) {
-      flushPara();
-      flushList();
-      blocks.push({ t: "h2", v: line.slice(3).trim() });
-    } else if (/^[-*] /.test(line)) {
-      flushPara();
-      list.push(line.slice(2).trim());
-    } else if (line.startsWith("> ")) {
-      flushPara();
-      flushList();
-      blocks.push({ t: "close", v: line.slice(2).trim() });
-    } else {
-      flushList();
-      para.push(line);
-    }
-  }
-  flushPara();
-  flushList();
-  return blocks;
-}
+type Post = Article & { order: number; draft: boolean };
 
-function readPost(file: string): Article {
-  const text = fs.readFileSync(path.join(dir, file), "utf8");
-  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+function readPost(file: string): Post {
+  const text = fs.readFileSync(path.join(dir, file), "utf8").replace(/^﻿/, "");
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)([\s\S]*)$/);
   if (!m) throw new Error(`${file}: start the file with a --- front-matter block (title, summary, date, minutes).`);
-  const meta: Record<string, string> = {};
-  for (const l of m[1].split(/\r?\n/)) {
-    const i = l.indexOf(":");
-    if (i > 0) meta[l.slice(0, i).trim()] = l.slice(i + 1).trim().replace(/^["']|["']$/g, "");
+  const meta = (parse(m[1]) ?? {}) as Record<string, unknown>;
+  const str = (k: string) => {
+    const v = meta[k];
+    if (v instanceof Date) return v.toISOString().slice(0, 10);
+    return v == null ? "" : String(v).trim();
+  };
+  for (const k of ["title", "summary", "date"]) {
+    if (!str(k)) throw new Error(`${file}: front matter is missing "${k}".`);
   }
-  for (const k of ["title", "summary", "date", "minutes"]) {
-    if (!meta[k]) throw new Error(`${file}: front matter is missing "${k}".`);
-  }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.date)) throw new Error(`${file}: date must look like 2027-01-15.`);
+  const date = str("date").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`${file}: date must look like 2027-01-15.`);
+  const slug = str("slug") || file.replace(/\.md$/, "");
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error(`${file}: the address (slug) may only use a-z, 0-9 and hyphens.`);
+  const { blocks, problems } = toBlocks(m[2]);
+  for (const p of problems) console.warn(`[articles] ${file}: ${p}`);
   return {
-    slug: meta.slug || file.replace(/\.md$/, ""),
-    title: meta.title,
-    summary: meta.summary,
-    date: meta.date,
-    minutes: Number(meta.minutes) || 3,
-    body: parseBody(m[2]),
+    slug,
+    title: str("title"),
+    summary: str("summary"),
+    date,
+    minutes: Math.max(1, Math.round(Number(meta.minutes) || 3)),
+    body: blocks,
+    order: Number(meta.order) || 0,
+    draft: meta.draft === true,
   };
 }
 
 const posts = fs.existsSync(dir)
-  ? fs.readdirSync(dir).filter((f) => f.endsWith(".md") && !f.startsWith("_")).map(readPost)
+  ? fs.readdirSync(dir).filter((f) => f.endsWith(".md") && !f.startsWith("_") && !f.startsWith(".")).map(readPost)
   : [];
 
-export const articles: Article[] = [...posts, ...launchArticles].sort((a, b) => b.date.localeCompare(a.date));
+const seen = new Set<string>();
+for (const p of posts) {
+  if (seen.has(p.slug)) throw new Error(`Two articles use the address "${p.slug}"; change the slug of one.`);
+  seen.add(p.slug);
+}
+
+export const articles: Article[] = posts
+  .filter((p) => !p.draft)
+  .sort((a, b) => b.date.localeCompare(a.date) || a.order - b.order || a.slug.localeCompare(b.slug))
+  .map(({ slug, title, summary, date, minutes, body }) => ({ slug, title, summary, date, minutes, body }));
 
 export const getArticle = (slug: string) => articles.find((a) => a.slug === slug);

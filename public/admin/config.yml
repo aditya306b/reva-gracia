@@ -1,0 +1,113 @@
+# Article editor (Sveltia CMS) for the Reva Gracia website. Setup: CMS_SETUP.md. How to use: CLIENT_GUIDE.md.
+# This file is public (it is served with the site), so it must never hold a secret. The OAuth client
+# secret lives only in the Cloudflare Worker's secrets (cms-auth-worker/).
+# Options: https://sveltiacms.app/docs (the JSON schema ships in node_modules/@sveltia/cms/schema).
+
+backend:
+  name: github
+  repo: aditya306b/reva-gratias
+  branch: main
+  # Address of the login helper (the Cloudflare Worker in cms-auth-worker/), once Adi has deployed it.
+  # Until then the "Sign in with GitHub" button cannot finish; "Sign in with token" works meanwhile.
+  base_url: https://reva-gracia-cms-auth.REPLACE-WITH-YOUR-SUBDOMAIN.workers.dev
+  auth_endpoint: auth
+  commit_messages:
+    create: "Article: publish “{{slug}}” (from the editor)"
+    update: "Article: update “{{slug}}” (from the editor)"
+    delete: "Article: delete “{{slug}}” (from the editor)"
+    uploadMedia: "Image: upload {{path}} (from the editor)"
+    deleteMedia: "Image: delete {{path}} (from the editor)"
+
+app_title: Reva Gracia · Articles
+# The Reva Gracia symbol on the sign-in screen (an absolute address is required; GitHub Pages forwards
+# it to the real domain once one is set).
+logo:
+  src: https://aditya306b.github.io/reva-gratias/brand/logo-symbol.png
+# Where the live site is, for the "view on site" links. Change this when the real domain is ready.
+site_url: https://aditya306b.github.io/reva-gratias
+locale: en
+
+# Images go into the repository, under public/uploads, and appear on the site as /uploads/<file>.
+media_folder: public/uploads
+public_folder: /uploads
+media_libraries:
+  default:
+    config:
+      # Photos up to 10 MB are accepted, then resized to at most 1600 px wide and saved as WebP
+      # (usually 100-300 KB), so pages stay fast. The site only shows jpg, png and webp images.
+      max_file_size: 10000000
+      slugify_filename: true
+      transformations:
+        raster_image:
+          format: webp
+          quality: 82
+          width: 1600
+
+slug:
+  encoding: ascii
+  clean_accents: true
+
+collections:
+  - name: articles
+    label: Articles
+    label_singular: Article
+    description: Articles shown on the Insights page. Saving publishes to the live site within a few minutes.
+    folder: content/articles
+    extension: md
+    format: frontmatter
+    create: true
+    delete: true
+    # The file name becomes the web address: /insights/<file name>. It is made from the title once
+    # and stays the same if the title changes later, so links keep working.
+    slug: "{{slug}}"
+    identifier_field: title
+    summary: "{{title}} · {{date}}"
+    sortable_fields:
+      fields: [date, title]
+      default:
+        field: date
+        direction: descending
+    preview_path: /insights/{{slug}}/
+    fields:
+      - name: title
+        label: Title
+        widget: string
+        hint: Short and plain, like "Why customers try but do not return".
+      - name: summary
+        label: Summary
+        widget: text
+        hint: One or two sentences. Shown on the Insights page and in Google results.
+      - name: date
+        label: Date
+        widget: datetime
+        type: date
+        format: YYYY-MM-DD
+        default: "{{now}}"
+        hint: Newest articles are shown first.
+      - name: minutes
+        label: Reading time (minutes)
+        widget: number
+        value_type: int
+        min: 1
+        max: 60
+        default: 3
+      - name: draft
+        label: Draft (hide from the site)
+        widget: boolean
+        default: false
+        required: false
+        hint: Turn on to save without showing the article on the site. Turn off to publish.
+      - name: order
+        label: Order among articles of the same date
+        widget: hidden
+      - name: body
+        label: Article
+        widget: richtext
+        hint: >-
+          Use Heading 2 for section titles, lists for steps, and a quote for the closing line.
+          Images: jpg, png or webp only (they are made smaller automatically).
+          HTML and embedded code are removed from the published page.
+        buttons: [bold, italic, link, heading-two, heading-three, bulleted-list, numbered-list, quote]
+        editor_components: [image]
+        modes: [rich_text, raw]
+        linked_images: false

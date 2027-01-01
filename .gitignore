@@ -4,4 +4,9 @@ node_modules
 .env*
 out
 e2e/results-*.json
+e2e/xss-build-*
+e2e/cmp
+e2e/server-*.log
+e2e/serve
+e2e/static-build-*
 tsconfig.tsbuildinfo

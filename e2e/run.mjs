@@ -10,6 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { chromium } from "playwright-core";
+import { parse as parseYaml } from "yaml";
 
 const require = createRequire(import.meta.url);
 const axeSource = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
@@ -355,6 +356,90 @@ if (!STATIC) {
   const op = await p2.evaluate(() => [...document.querySelectorAll(".reveal")].map((e) => +getComputedStyle(e).opacity));
   check(op.length > 0 && op.every((o) => o === 1), "no javascript", `hidden blocks: ${op}`);
   await nojs.close();
+}
+
+// 8. Article editor (/admin, Sveltia CMS) and the articles it edits. The real GitHub sign-in and a real
+// publish round trip are NOT covered: they need the OAuth app and the login Worker (CMS_SETUP.md).
+{
+  const where = "admin";
+  const ctx = await browser.newContext(viewports.desktop);
+  const page = await ctx.newPage();
+  const errs = [];
+  page.on("pageerror", (e) => errs.push(`pageerror: ${e.message}`));
+  page.on("response", (r) => { if (r.status() >= 400) errs.push(`http ${r.status()}: ${r.url()}`); });
+  // Both address forms work: /admin (redirected or rewritten) and /admin/.
+  for (const p of ["/admin", "/admin/"]) {
+    const r = await page.request.get(BASE + p);
+    const html = await r.text();
+    check(r.status() === 200 && html.includes("sveltia-cms.js"), where, `${p}: status ${r.status()} or editor script missing`);
+    check(/<meta name="robots" content="noindex, nofollow"/.test(html), where, `${p}: noindex meta missing`);
+    check(/integrity="sha384-[A-Za-z0-9+/=]{64}"/.test(html) && /@sveltia\/cms@\d+\.\d+\.\d+\//.test(html), where, `${p}: script not pinned with an integrity hash`);
+  }
+  // Settings file: parses, points at the right repo and folders, matches the article loader, holds no secret.
+  const cfgRes = await page.request.get(BASE + "/admin/config.yml");
+  check(cfgRes.status() === 200, where, `config.yml status ${cfgRes.status()}`);
+  const cfgText = await cfgRes.text();
+  let cfg = {};
+  try { cfg = parseYaml(cfgText); results.passes++; } catch (e) { fail(where, `config.yml does not parse: ${e.message}`); }
+  const col = cfg.collections?.find((c) => c.name === "articles") ?? {};
+  const fields = Object.fromEntries((col.fields ?? []).map((f) => [f.name, f]));
+  check(cfg.backend?.name === "github" && cfg.backend?.repo === "aditya306b/reva-gratias" && cfg.backend?.branch === "main", where, `backend ${JSON.stringify(cfg.backend)}`);
+  check(/^https:\/\//.test(cfg.backend?.base_url ?? ""), where, "backend.base_url is not an https address");
+  check(cfg.media_folder === "public/uploads" && cfg.public_folder === "/uploads", where, `media ${cfg.media_folder} ${cfg.public_folder}`);
+  check(col.folder === "content/articles" && col.extension === "md" && col.format === "frontmatter" && col.create === true, where, `collection ${JSON.stringify({ folder: col.folder, extension: col.extension, format: col.format })}`);
+  for (const f of ["title", "summary", "date", "minutes", "draft", "order", "body"]) check(fields[f], where, `field ${f} missing`);
+  check(fields.date?.format === "YYYY-MM-DD" && fields.date?.type === "date", where, "date field does not store YYYY-MM-DD");
+  check(fields.body?.widget === "richtext" && !fields.body?.buttons?.includes("code") && !fields.body?.editor_components?.includes("code-block"), where, "body editor allows code");
+  check(cfg.media_libraries?.default?.config?.transformations?.raster_image?.format === "webp" && cfg.media_libraries?.default?.config?.max_file_size > 0, where, "uploads are not size-limited and converted to WebP");
+  check(!/client_secret|secret:|token:|password|ghp_|github_pat_/i.test(cfgText), where, "config.yml looks like it holds a secret");
+  // Against Sveltia's own JSON schema for the pinned version (fetched from the same CDN as the editor).
+  const version = cfgText && (await (await page.request.get(BASE + "/admin/")).text()).match(/@sveltia\/cms@(\d+\.\d+\.\d+)\//)?.[1];
+  try {
+    const schema = await (await fetch(`https://unpkg.com/@sveltia/cms@${version}/schema/sveltia-cms.json`)).json();
+    const Ajv = createRequire(require.resolve("eslint/package.json"))("ajv");
+    const validate = new Ajv({ allErrors: true, schemaId: "auto", unknownFormats: "ignore" }).compile(schema);
+    const ok = validate(cfg);
+    check(ok, where, `config.yml fails the Sveltia ${version} schema: ${JSON.stringify(validate.errors?.slice(0, 5))}`);
+    results.adminSchema = ok ? `valid against @sveltia/cms@${version} schema` : validate.errors;
+  } catch (e) { fail(where, `could not validate config.yml against the schema: ${e.message}`); }
+
+  // The editor itself loads the settings and shows its sign-in screen without a configuration error.
+  await page.goto(BASE + "/admin/", { waitUntil: "networkidle" });
+  const signIn = page.getByRole("button", { name: /Sign In with\W{0,2}GitHub/i });
+  await signIn.waitFor({ timeout: 30000 }).catch(() => {});
+  check(await clickable(signIn), where, "Sign In with GitHub button not visible and clickable");
+  const adminText = await page.evaluate(() => document.body.innerText);
+  results.adminScreen = adminText.replace(/\s+/g, " ").slice(0, 300);
+  check(!/configuration (file )?(error|is invalid)|error in the configuration|could not be loaded/i.test(adminText), where, `editor shows a configuration error: ${results.adminScreen}`);
+  const robotsMeta = await page.evaluate(() => [...document.querySelectorAll('meta[name="robots"]')].map((m) => m.content));
+  check(robotsMeta.some((c) => /noindex/.test(c)), where, "no noindex in the live editor page");
+  await shot(page, "admin-sign-in");
+  const phone = await browser.newContext(viewports.phone);
+  const pp = await phone.newPage();
+  await pp.goto(BASE + "/admin/", { waitUntil: "networkidle" });
+  const phoneSignIn = pp.getByRole("button", { name: /Sign In with\W{0,2}GitHub/i });
+  await phoneSignIn.waitFor({ timeout: 30000 }).catch(() => {});
+  check(await clickable(phoneSignIn), "admin [phone]", "Sign In with GitHub not clickable at 390 px");
+  await shot(pp, "admin-sign-in-phone");
+  await phone.close();
+  check(!errs.length, where, errs.slice(0, 3).join(" | "));
+
+  // Articles: every Markdown file in content/articles is on /insights, in the sitemap and in llms.txt;
+  // the editor is in none of them.
+  const mdDir = path.join(path.dirname(new URL(import.meta.url).pathname), "..", "content", "articles");
+  const slugs = fs.readdirSync(mdDir).filter((f) => f.endsWith(".md") && !f.startsWith("_")).map((f) => f.replace(/\.md$/, ""));
+  check(slugs.length >= 3 && articles.every((a) => slugs.includes(a)), "articles", `launch articles not all Markdown files: ${slugs}`);
+  await page.goto(url("/insights"), { waitUntil: "networkidle" });
+  const listed = await page.evaluate(() => [...document.querySelectorAll("main a[href*='/insights/']")].map((a) => new URL(a.href).pathname.replace(/\/$/, "").split("/").pop()));
+  for (const s of slugs) check(listed.includes(s), "articles", `/insights does not list ${s}`);
+  const sitemap = await (await page.request.get(BASE + "/sitemap.xml")).text();
+  for (const s of slugs) check(sitemap.includes(`/insights/${s}`), "articles", `sitemap misses ${s}`);
+  check(!/admin|uploads/.test(sitemap), "articles", "sitemap lists the editor or uploads");
+  const robots = await (await page.request.get(BASE + "/robots.txt")).text();
+  check(new RegExp(`Disallow: ${STATIC ? new URL(BASE).pathname : ""}/admin/`).test(robots), "robots", "editor not disallowed in robots.txt");
+  const llms = await (await page.request.get(BASE + "/llms.txt")).text();
+  check(!/\/admin/.test(llms), "llms.txt", "editor listed");
+  await ctx.close();
 }
 
 await browser.close();

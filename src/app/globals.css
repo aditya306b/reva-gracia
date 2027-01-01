@@ -104,6 +104,17 @@ p { text-wrap: pretty; }
   width: 1.5rem; height: 1.5rem; border-radius: 999px; display: grid; place-items: center;
   font-size: 0.75rem; font-weight: 600; color: var(--on-navy); background: var(--teal);
 }
+/* What the editor at /admin can also write: smaller headings, numbered lists, links, images. */
+.article h3 { font-size: 1.2rem; margin: 1.75rem 0 0.6rem; }
+.article ol { margin: 0.5rem 0 1.5rem; display: grid; gap: 0.75rem; counter-reset: step; }
+.article li > ul, .article li > ol { margin: 0.75rem 0 0; }
+.article :is(p, li, h2, h3) a { color: var(--teal); text-decoration: underline; text-underline-offset: 3px; }
+.article :is(p, li, h2, h3) a:hover { color: var(--navy); }
+.article strong { font-weight: 600; }
+.article figure { margin: 2rem 0; }
+.article figure img { width: 100%; height: auto; border-radius: 1rem; }
+.article pre { margin: 0 0 1.15rem; padding: 1rem; overflow-x: auto; border-radius: 0.75rem; background: var(--paper); font-size: 0.9rem; }
+.article hr { margin: 2.5rem 0; border: 0; border-top: 1px solid var(--line); }
 
 /* Legal text */
 .legal h2 { font-size: 1.35rem; margin: 2rem 0 0.6rem; }

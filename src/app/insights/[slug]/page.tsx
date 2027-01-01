@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button, Container } from "@/components/ui";
 import { ArticleCard } from "@/components/cards";
+import { ArticleBody } from "@/components/article-body";
 import { Arrow, Clock } from "@/components/icons";
 import { formatDate } from "@/content/articles";
 import { articles, getArticle } from "@/content/all-articles";
@@ -51,14 +52,7 @@ export default async function ArticlePage({ params }: PageProps<"/insights/[slug
           </Container>
         </header>
         <Container className="article max-w-3xl py-10 sm:py-14">
-          {a.body.map((b, i) => {
-            if (b.t === "h2") return <h2 key={i}>{b.v}</h2>;
-            if (b.t === "p") return <p key={i}>{b.v}</p>;
-            if (b.t === "ul") return <ul key={i}>{b.v.map((li) => (<li key={li}>{li}</li>))}</ul>;
-            return (
-              <p key={i} className="!mt-10 border-l-2 border-gold pl-5 font-serif !text-[1.4rem] !leading-snug text-navy">{b.v}</p>
-            );
-          })}
+          <ArticleBody blocks={a.body} />
           <div className="mt-12 rounded-2xl border border-line bg-paper p-6 sm:p-8">
             <p className="!m-0 font-serif !text-2xl text-navy">Want to talk this through for your business?</p>
             <div className="mt-5"><Button href={bookingHref} arrow track="cta-article">{home.hero.cta}</Button></div>
