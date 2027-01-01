@@ -5,7 +5,7 @@
 
 backend:
   name: github
-  repo: aditya306b/reva-gratias
+  repo: aditya306b/reva-gracia
   branch: main
   # Address of the login helper (the Cloudflare Worker in cms-auth-worker/), once Adi has deployed it.
   # Until then the "Sign in with GitHub" button cannot finish; "Sign in with token" works meanwhile.
@@ -22,9 +22,9 @@ app_title: Reva Gracia · Articles
 # The Reva Gracia symbol on the sign-in screen (an absolute address is required; GitHub Pages forwards
 # it to the real domain once one is set).
 logo:
-  src: https://aditya306b.github.io/reva-gratias/brand/logo-symbol.png
+  src: https://aditya306b.github.io/reva-gracia/brand/logo-symbol.png
 # Where the live site is, for the "view on site" links. Change this when the real domain is ready.
-site_url: https://aditya306b.github.io/reva-gratias
+site_url: https://aditya306b.github.io/reva-gracia
 locale: en
 
 # Images go into the repository, under public/uploads, and appear on the site as /uploads/<file>.

@@ -2,7 +2,7 @@
 
 You write and edit articles in your web browser. No software to install.
 
-**Editor address:** https://aditya306b.github.io/reva-gratias/admin/
+**Editor address:** https://aditya306b.github.io/reva-gracia/admin/
 (this will change when the website gets its own domain; you will be told the new address)
 
 Use a computer if you can. A phone works, but the editor is easier on a bigger screen.

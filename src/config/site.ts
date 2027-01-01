@@ -53,7 +53,7 @@ export const nav = [
   { href: "/contact", label: "Contact" },
 ] as const;
 
-/** Prefix for files in public/ (the site lives under /reva-gratias on GitHub Pages). */
+/** Prefix for files in public/ (the site lives under /reva-gracia on GitHub Pages). */
 export const asset = (path: string) => `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${path}`;
 
 export const whatsappHref = (text = "Hello Reva Gracia, I would like to book a 30-minute conversation.") =>

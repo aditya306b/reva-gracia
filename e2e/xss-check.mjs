@@ -72,7 +72,7 @@ fs.writeFileSync(path.join(uploads, "ok.png"), Buffer.from("iVBORw0KGgoAAAANSUhE
 fs.writeFileSync(path.join(uploads, "evil.svg"), `<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>`);
 fs.writeFileSync(path.join(uploads, "evil.html"), "<script>alert(1)</script>");
 
-const env = { ...process.env, PAGES: "1", NEXT_PUBLIC_STATIC: "1", NEXT_PUBLIC_SITE_URL: "https://aditya306b.github.io/reva-gratias" };
+const env = { ...process.env, PAGES: "1", NEXT_PUBLIC_STATIC: "1", NEXT_PUBLIC_SITE_URL: "https://aditya306b.github.io/reva-gracia" };
 // The loader's warnings go to stderr, so both streams are read.
 const build = spawnSync("pnpm", ["exec", "next", "build"], { cwd: tmp, env, encoding: "utf8", maxBuffer: 64 << 20 });
 const log = `${build.stdout}\n${build.stderr}`;
@@ -93,10 +93,10 @@ check(!fs.existsSync(path.join(out, "uploads/evil.html")), "an html upload would
 // 8. The build log names what was removed.
 for (const w of ["HTML", "javascript:", "data:", "evil.svg"]) check(results.buildWarnings.some((l) => l.includes(w)), `build log does not mention removing ${w}`);
 
-// Serve out/ under /reva-gratias like GitHub Pages.
+// Serve out/ under /reva-gracia like GitHub Pages.
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".woff2": "font/woff2", ".txt": "text/plain", ".xml": "application/xml" };
 const server = http.createServer((req, res) => {
-  let p = decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/reva-gratias/, "");
+  let p = decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/reva-gracia/, "");
   if (p.endsWith("/")) p += "index.html";
   const f = path.join(out, p);
   if (!f.startsWith(out) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
@@ -104,7 +104,7 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(f).pipe(res);
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const base = `http://127.0.0.1:${server.address().port}/reva-gratias`;
+const base = `http://127.0.0.1:${server.address().port}/reva-gracia`;
 
 const browser = await chromium.launch({ executablePath: "/snap/bin/chromium", args: ["--no-sandbox", "--disable-gpu"] });
 const page = await browser.newPage();
@@ -136,7 +136,7 @@ check(dom.iframes === 0, "iframe kept");
 check(dom.svgInArticle === 0, "inline svg kept");
 check(dom.handlers === 0, "an element with an on* handler attribute");
 check(!dom.badLinks.length, `unsafe links kept: ${dom.badLinks}`);
-check(dom.images.length === 1 && dom.images[0] === "/reva-gratias/uploads/ok.png" && dom.imagesOk, `images ${JSON.stringify(dom.images)} (only the png upload, with the base path, loaded)`);
+check(dom.images.length === 1 && dom.images[0] === "/reva-gracia/uploads/ok.png" && dom.imagesOk, `images ${JSON.stringify(dom.images)} (only the png upload, with the base path, loaded)`);
 check(/Before the inline script\s+after the inline script\./.test(dom.text), "text around the removed inline script is broken");
 check(/A javascript link and a data link and a safe link\./.test(dom.text) && /Bold text stays\./.test(dom.text), "link text or bold text missing");
 check(dom.h1.includes("<script>"), "the title is not shown as plain text");

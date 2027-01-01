@@ -1,12 +1,12 @@
 import type { NextConfig } from "next";
 
-// GitHub Pages build: PAGES=1 gives a static export under /reva-gratias.
+// GitHub Pages build: PAGES=1 gives a static export under /reva-gracia.
 const pages = process.env.PAGES === "1";
 
 const nextConfig: NextConfig = {
-  ...(pages ? { output: "export" as const, basePath: "/reva-gratias", trailingSlash: true, images: { unoptimized: true } } : {}),
+  ...(pages ? { output: "export" as const, basePath: "/reva-gracia", trailingSlash: true, images: { unoptimized: true } } : {}),
   // Lets plain asset paths (logos in public/brand) carry the basePath on GitHub Pages.
-  env: { NEXT_PUBLIC_BASE_PATH: pages ? "/reva-gratias" : "", NEXT_PUBLIC_TRAILING_SLASH: pages ? "1" : "" },
+  env: { NEXT_PUBLIC_BASE_PATH: pages ? "/reva-gracia" : "", NEXT_PUBLIC_TRAILING_SLASH: pages ? "1" : "" },
   // The article editor is a static page in public/admin. GitHub Pages serves /admin/ as its index.html;
   // the Node server needs a rewrite for that (rewrites and headers don't exist in a static export).
   ...(pages

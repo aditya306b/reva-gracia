@@ -7,7 +7,7 @@ Written 27 Dec 2026. Honest summary: nobody can guarantee a top position. The si
 - JSON-LD: ProfessionalService, Person (Dr. Himanshu Agrawal), WebSite, BreadcrumbList, BlogPosting for the 3 articles (2026-12-26), FAQPage on /faq. No placeholder email, domain or phone is published in structured data; the real phone +91 91115 59755 is used.
 - /faq page (answer-first Q&A), linked from the footer.
 - /llms.txt and /llms-full.txt for AI assistants; robots.txt allows Googlebot, Bingbot, GPTBot, ChatGPT-User, OAI-SearchBot, PerplexityBot, ClaudeBot, Google-Extended and others, and lists the sitemap.
-- sitemap.xml with lastmod; works in the static GitHub Pages export with the /reva-gratias base path.
+- sitemap.xml with lastmod; works in the static GitHub Pages export with the /reva-gracia base path.
 - Keyword themes (growth consultant, fractional CMO, family business consulting, Bhopal, Indore) used in headings and copy without stuffing or invented claims.
 
 ## Off-site (needs Adi or Reva Gracia)

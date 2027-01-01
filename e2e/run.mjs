@@ -3,7 +3,7 @@
 //
 // Usage:
 //   node e2e/run.mjs                                     # server build at http://127.0.0.1:3200
-//   node e2e/run.mjs http://127.0.0.1:3300/reva-gratias static   # the PAGES=1 static export
+//   node e2e/run.mjs http://127.0.0.1:3300/reva-gracia static   # the PAGES=1 static export
 // Writes e2e/results-<mode>.json and screenshots to ~/snap/chromium/common/reva-gracia-shots/<mode>/.
 import fs from "node:fs";
 import os from "node:os";
@@ -240,7 +240,7 @@ check(new Set(descriptions.values()).size === descriptions.size && [...descripti
     if (f === "/sitemap.xml") {
       const xml = await r.text();
       for (const p of pages) check(xml.includes(`${p === "/" ? "" : p}${STATIC && p !== "/" ? "/" : ""}</loc>`) || p === "/", f, `missing ${p}`);
-      check(!/Gratias|work|tools/.test(xml.replace(/reva-gratias/g, "")), f, "old pages listed");
+      check(!/Gratias|work|tools/.test(xml.replace(/reva-gracia/g, "")), f, "old pages listed");
       check((xml.match(/<lastmod>/g) ?? []).length === (xml.match(/<loc>/g) ?? []).length, f, "a URL without lastmod");
       check(!/\.example/.test(xml), f, "placeholder domain in sitemap");
     }
@@ -383,7 +383,7 @@ if (!STATIC) {
   try { cfg = parseYaml(cfgText); results.passes++; } catch (e) { fail(where, `config.yml does not parse: ${e.message}`); }
   const col = cfg.collections?.find((c) => c.name === "articles") ?? {};
   const fields = Object.fromEntries((col.fields ?? []).map((f) => [f.name, f]));
-  check(cfg.backend?.name === "github" && cfg.backend?.repo === "aditya306b/reva-gratias" && cfg.backend?.branch === "main", where, `backend ${JSON.stringify(cfg.backend)}`);
+  check(cfg.backend?.name === "github" && cfg.backend?.repo === "aditya306b/reva-gracia" && cfg.backend?.branch === "main", where, `backend ${JSON.stringify(cfg.backend)}`);
   check(/^https:\/\//.test(cfg.backend?.base_url ?? ""), where, "backend.base_url is not an https address");
   check(cfg.media_folder === "public/uploads" && cfg.public_folder === "/uploads", where, `media ${cfg.media_folder} ${cfg.public_folder}`);
   check(col.folder === "content/articles" && col.extension === "md" && col.format === "frontmatter" && col.create === true, where, `collection ${JSON.stringify({ folder: col.folder, extension: col.extension, format: col.format })}`);

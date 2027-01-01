@@ -1,6 +1,6 @@
 # Article editor: one-time setup (for Adi)
 
-The editor is Sveltia CMS at **`/admin`** (today: https://aditya306b.github.io/reva-gratias/admin/).
+The editor is Sveltia CMS at **`/admin`** (today: https://aditya306b.github.io/reva-gracia/admin/).
 It saves articles as Markdown files in `content/articles/` of the GitHub repository, and every save is
 a commit on `main`, which redeploys the site through GitHub Actions in 2 to 4 minutes.
 
@@ -48,7 +48,7 @@ GitHub → your profile picture → Settings → Developer settings → OAuth Ap
 | Field | Value |
 |---|---|
 | Application name | `Reva Gracia editor` |
-| Homepage URL | `https://aditya306b.github.io/reva-gratias/` (later: the real domain) |
+| Homepage URL | `https://aditya306b.github.io/reva-gracia/` (later: the real domain) |
 | Authorization callback URL | `<Worker address>/callback`, e.g. `https://reva-gracia-cms-auth.adi.workers.dev/callback` |
 | Enable Device Flow | leave off |
 

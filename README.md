@@ -12,7 +12,7 @@ pnpm build && pnpm exec next start -p 3200
 ```
 
 GitHub Pages build (what `.github/workflows/pages.yml` runs on every push to `main`):
-`PAGES=1 NEXT_PUBLIC_STATIC=1 pnpm build` after removing `src/app/api`, output in `out/` under `/reva-gratias`.
+`PAGES=1 NEXT_PUBLIC_STATIC=1 pnpm build` after removing `src/app/api`, output in `out/` under `/reva-gracia`.
 
 ## Where things are
 
@@ -24,5 +24,5 @@ GitHub Pages build (what `.github/workflows/pages.yml` runs on every push to `ma
 
 ## Test
 
-`node e2e/run.mjs` (server on :3200) or `node e2e/run.mjs http://127.0.0.1:3300/reva-gratias static` (static export served locally).
+`node e2e/run.mjs` (server on :3200) or `node e2e/run.mjs http://127.0.0.1:3300/reva-gracia static` (static export served locally).
 Playwright core + system Chromium + axe-core. See HANDOFF.md for what it covers.

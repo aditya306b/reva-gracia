@@ -27,7 +27,7 @@ jobs:
         env:
           PAGES: "1"
           NEXT_PUBLIC_STATIC: "1"
-          NEXT_PUBLIC_SITE_URL: https://aditya306b.github.io/reva-gratias
+          NEXT_PUBLIC_SITE_URL: https://aditya306b.github.io/reva-gracia
       - name: Publish only jpg, png and webp uploads (an uploaded SVG or HTML file could run script)
         run: |
           if [ -d out/uploads ]; then

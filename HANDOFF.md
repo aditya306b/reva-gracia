@@ -46,7 +46,7 @@ Shown on the site in [square brackets] until filled in; set the value and flip `
   `data-track` attributes ready for analytics. On GitHub Pages the form opens the visitor's mail app.
 - Real founder photo and Indian business-setting photographs.
 - Lawyer review of the privacy policy and terms; cookie notice is not needed while no cookies are set.
-- The repo and Pages path are still named `reva-gratias` (basePath `/reva-gratias`); renaming is a separate step.
+- The repo and Pages path were renamed from `reva-gratias` to `reva-gracia` on 1 Jan 2027 (basePath `/reva-gracia`).
 
 ## Verification (27 Dec 2026)
 
@@ -54,7 +54,7 @@ Shown on the site in [square brackets] until filled in; set the value and flip `
   workflow does) builds in a temporary copy. `pnpm lint`: no errors.
 - `e2e/run.mjs` with playwright-core driving headless system Chromium (`/snap/bin/chromium`) and axe-core:
   - server build (http://127.0.0.1:3200): 1242 checks passed, 0 problems
-  - static export served locally under `/reva-gratias` (python http.server): 1263 checks passed, 0 problems
+  - static export served locally under `/reva-gracia` (python http.server): 1263 checks passed, 0 problems
   - covers: all 11 pages at 390 px (phone emulation), 768, 1024 and 1440 px; HTTP 200; no console or network
     errors; axe WCAG 2.0/2.1 A and AA; no horizontal overflow; header, nav, booking, WhatsApp, footer links
     visibly rendered and not covered (element at their centre is the element); logo minimum widths; one h1;
@@ -70,5 +70,5 @@ Shown on the site in [square brackets] until filled in; set the value and flip `
 ## Not pushed
 
 Committed locally on `main` only. Pushing `main` triggers the Pages workflow and replaces the live site at
-https://aditya306b.github.io/reva-gratias/, so push only after Adi approves.
+https://aditya306b.github.io/reva-gracia/, so push only after Adi approves.
 Preview: `pnpm exec next start -H 0.0.0.0 -p 3200` -> http://100.70.111.86:3200 (not a permanent service).
